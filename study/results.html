@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDSP-Violin played from notes: results</title>
+<style>
+  :root { --ddsp: #9a3412; --ddsp-bg: #ffedd5; --ours: #1e40af; --ours-bg: #dbeafe; --curves: #065f46; --curves-bg: #d1fae5; --oursz: #6d28d9; --oursz-bg: #ede9fe;
+          --rec: #374151; --rec-bg: #f3f4f6; --line: #e5e7eb; --line2: #cbd5e1; --muted: #6b7280;
+          --train: #475569; --train-bg: #f1f5f9; --test: #6d28d9; --test-bg: #ede9fe; --strong: #94a3b8; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         max-width: 1120px; margin: 2em auto; padding: 0 1em; color: #1f2937; line-height: 1.5; }
+  h1 { margin-bottom: 0.1em; }  h1 + p { color: var(--muted); margin-top: 0; }
+  h2 { margin-top: 2.2em; border-bottom: 1px solid var(--line2); padding-bottom: 0.2em; font-size: 1.35em; }
+  h3 { margin-top: 2em; font-size: 1.15em; }  h4 { margin: 1.4em 0 0.2em; font-size: 1em; color: #374151; }
+  table { border-collapse: collapse; width: 100%; margin: 0.6em 0 1.4em; font-size: 0.95em; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; }
+  th { font-weight: 600; background: #f8fafc; }
+  th:first-child, td:first-child { text-align: left; white-space: nowrap; }
+  td.m { font-weight: 600; border-left: 4px solid var(--line2); white-space: normal !important; min-width: 275px; }
+  tr.ddsp td.m { color: var(--ddsp); background: var(--ddsp-bg); border-left-color: var(--ddsp); }
+  tr.ddsp2 td.m { color: var(--ddsp); background: #fff7ed; border-left-color: #fdba74; }
+  tr.ours td.m { color: var(--ours); background: var(--ours-bg); border-left-color: var(--ours); }
+  tr.ours2 td.m { color: var(--ours); background: #eff6ff; border-left-color: #93c5fd; }
+  tr.oursz td.m { color: var(--oursz); background: var(--oursz-bg); border-left-color: var(--oursz); }
+  tr.oursz2 td.m { color: var(--oursz); background: #f5f3ff; border-left-color: #c4b5fd; }
+  tr.curves td.m { color: var(--curves); background: var(--curves-bg); border-left-color: var(--curves); }
+  tr.curves2 td.m { color: var(--curves); background: #ecfdf5; border-left-color: #6ee7b7; }
+  tr.var td.m { color: var(--curves); background: #f7fef9; border-left: 4px dashed #6ee7b7; font-weight: 500; }
+  tr.rec td.m { color: var(--rec); background: var(--rec-bg); border-left-color: var(--line2); }
+  .legend span { display: inline-block; padding: 1px 8px; margin: 2px 12px 2px 0; border-left: 4px solid; font-weight: 600; }
+  .legend .ddsp { color: var(--ddsp); background: var(--ddsp-bg); border-color: var(--ddsp); }
+  .legend .ours { color: var(--ours); background: var(--ours-bg); border-color: var(--ours); }
+  .legend .curves { color: var(--curves); background: var(--curves-bg); border-color: var(--curves); }
+  .legend .var { color: var(--curves); background: #f7fef9; border-left-style: dashed; border-color: #6ee7b7; font-weight: 500; }
+  th.ex { text-align: center; }
+  td.sep, th.sep { border-left: 1px solid var(--line2); }
+  tr.loss td { background: #f8fafc; color: #374151; font-variant-numeric: tabular-nums; }
+  table.info th, table.info td { text-align: left; }  table.info td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .player { display: inline-flex; align-items: center; gap: 6px; }
+  .player button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line2); background: #fff; color: #1f2937;
+                   font-size: 11px; line-height: 1; cursor: pointer; padding: 0; }
+  .player button:hover { background: #f1f5f9; }
+  .player input[type=range] { width: 84px; margin: 0; accent-color: #475569; }
+  .player .t { font-size: 0.78em; color: var(--muted); width: 2.6em; text-align: right; font-variant-numeric: tabular-nums; }
+  a { color: #1d4ed8; }
+  .muted { color: var(--muted); font-size: 0.95em; }
+  .badge { display: inline-block; font-size: 0.72em; font-weight: 600; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 4px;
+           margin-left: 8px; vertical-align: middle; }
+  .badge.train { background: var(--train-bg); color: var(--train); }  .badge.test { background: var(--test-bg); color: var(--test); }
+  .badge.kind { background: #f3f4f6; color: #374151; margin-left: 4px; }
+  .model { border-left: 4px solid var(--line2); padding: 0.1em 1em; margin: 1em 0; }
+  .model.ddsp { border-color: var(--ddsp); }  .model.ours { border-color: var(--ours); }
+  details { margin: 0.4em 0 0.8em; }  summary { cursor: pointer; color: #1d4ed8; }
+  details img { max-width: 100%; margin-top: 0.6em; border: 1px solid var(--line); }
+  ul { margin-top: 0.3em; }  li { margin: 0.15em 0; }
+  details.part { margin-top: 1.1em; padding: 0.5em 0 0.2em; border-top: 4px solid var(--band); }
+  details.part > summary { font-size: 1.2em; font-weight: 600; color: var(--band); }
+  details.part[open] > summary { margin-bottom: 0.6em; }
+  .p0 { --band: #94a3b8; }  .p1 { --band: #475569; }  .p2 { --band: #0f766e; }  .p3 { --band: #6d28d9; }  .p4 { --band: #be123c; }
+  p.lead { color: #374151; margin: 0.2em 0 0.8em; }
+  td.set { text-align: left; white-space: nowrap; color: #374151; font-size: 0.92em; }
+  .exname { font-size: 0.76em; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+  table.listen td.m { min-width: 215px; vertical-align: top; padding-top: 10px; }
+  table.grid { border: 1px solid var(--strong); }
+  table.grid thead th { border-bottom: 2px solid var(--strong); }
+  table.grid thead tr.over th { border-bottom: 1px solid var(--line); color: #334155; }
+  table.grid th.g, table.grid td.g { border-left: 2px solid var(--line2); }
+  table.grid td.set { border-left: 1px solid var(--line); }
+  table.grid tr.last td, table.grid td.m[rowspan] { border-bottom: 2px solid var(--strong); }
+  table.grid tr.group td { background: #f1f5f9; color: #334155; font-weight: 700; font-size: 0.8em; letter-spacing: 0.05em;
+                           text-transform: uppercase; padding: 7px 8px; border-top: 2px solid var(--strong); border-bottom: 2px solid var(--strong); }
+  table.grid td.n { font-variant-numeric: tabular-nums; }
+  img.diagram { max-width: 100%; border: 1px solid var(--line); }
+  p.nav a { display: inline-block; margin: 0 1.2em 0.2em 0; font-size: 0.95em; }
+  table.info td:first-child { color: #374151; font-weight: 600; }  table.info tr.group td { font-weight: 400; }
+  p.result { margin: 0.6em 0 1em; }
+  details.part h3 { margin-top: 1.2em; }
+  p.q { margin-top: 0.2em; font-style: italic; color: #374151; }
+  p.note, ul.note { color: var(--muted); font-size: 0.95em; }
+  p.result, ul.result { border-left: 4px solid var(--band); padding-left: 0.8em; }
+  ul.result { list-style: none; margin-left: 0; padding-left: 0.8em; }
+  ul.changes > li { font-weight: 600; margin-top: 0.4em; }  ul.changes ul { font-weight: 400; margin: 0.1em 0 0.2em; }
+  details.chart { margin: -0.8em 0 1.6em; }  details.chart summary { font-size: 0.9em; }
+  .legend-lines span { display: inline-block; margin: 2px 14px 0 0; font-size: 0.85em; font-weight: 600; }
+  tr.group td { background: #fff; color: var(--muted); font-size: 0.85em; text-align: left; padding: 12px 8px 2px; border-bottom: 1px solid var(--line2); }
+  table { border-top: 2px solid var(--line2); }
+
+  body { max-width: 980px; }
+  .aims, .steps { padding-left: 1.3em; }  .aims li, .steps li { margin: 0.3em 0; }
+  figure.arch { margin: 1.2em 0 1.4em; }  figure.arch figcaption { color: var(--muted); font-size: 0.92em; margin-top: 0.4em; }
+  details.formulas { margin: 0.2em 0 1em; }  details.formulas td { padding: 9px 8px; }
+  details.formulas td:nth-child(2) { white-space: nowrap; }
+  details.data { margin: 0.3em 0 0.9em; }  .scroll { overflow-x: auto; }
+  table.data { font-size: 0.86em; }  table.data td, table.data th { white-space: nowrap; padding: 5px 7px; }
+  table.data td.l, table.data th.l { text-align: left; }  table.data td:not(.l), table.data th:not(.l) { text-align: center; }
+  table.data tr.sep td { border-top: 2px solid var(--line2); }
+  table.names { width: auto; font-size: 0.92em; }  table.names td { text-align: left; vertical-align: top; padding: 2px 14px 2px 8px; border-bottom: none; }
+  table.names td.f { font-weight: 600; }  table.names td.k { white-space: nowrap; }  table.names tr.first td { border-top: 1px solid var(--line2); padding-top: 5px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+
+  body { max-width: 1120px; }
+  table.res { font-size: 0.9em; width: auto; }  table.res th, table.res td { padding: 5px 9px; }
+  table.res td.m { min-width: 0; white-space: nowrap !important; font-size: 0.95em; text-align: left; }  table.res td.n { min-width: 62px; height: 1.6em; }
+  table.res td.f { font-weight: 600; text-align: left; vertical-align: top; background: #fff; }
+  table.res tr.first td { border-top: 1px solid var(--strong); }  table.res td.na { color: var(--muted); white-space: nowrap; }
+  table.res .player input[type=range] { width: 70px; }
+  table.res td.m { max-width: 340px; }  table.long td.m { white-space: normal !important; }
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+ onload="renderMathInElement(document.body, {delimiters: [{left: '\\[', right: '\\]', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+</head>
+<body>
+<h1>DDSP-Violin played from notes: results</h1>
+
+<p>The results of the study described on the <a href="index.html">study page</a>, with the measures of its section 5. The
+models trained before, with the same names, are on the <a href="old_results.html">earlier results page</a>.
+Every table with clips plays the same three excerpts, one of a training work and two of the test works.</p>
+
+<h2 id="names">1. Names of the models</h2>
+<p>A name has the form <code>MIDI-[synthesiser]-[architecture]-[ablations]</code>.</p>
+<table class="names">
+<tr class="first"><td class="f" rowspan="2">Synthesiser</td><td class="k"><code>DDSP</code></td><td>DDSP synthesiser</td></tr>
+<tr><td class="k"><code>DV</code></td><td>DDSP-Violin synthesiser</td></tr>
+<tr class="first"><td class="f" rowspan="2">Architecture</td><td class="k"><code>def</code></td><td>default, the architecture of MIDI-DDSP</td></tr>
+<tr><td class="k"><code>split</code></td><td>alternate version, MIDI-DDSP-Violin-Split, in <a href="index.html#midi-ddsp-violin-split">section 4</a> of the study page</td></tr>
+</table>
+<p>A model has two stages, stage 1 from the recording and stage 2 from the notes, and its results are given for each.</p>
+<p>The ablations are those of section 6 of the study page:</p>
+<table class="names">
+<tr class="first"><td class="f" rowspan="3">Inputs</td><td class="k"><code>level</code></td><td>level of each note</td></tr>
+<tr><td class="k"><code>bow</code></td><td>new bow or slur of each note</td></tr>
+<tr><td class="k"><code>player</code></td><td>player, with a body filter per player and a reverberation per site</td></tr>
+<tr class="first"><td class="f" rowspan="1">Expression Generator</td><td class="k"><code>lik</code></td><td>predicts a distribution for each value</td></tr>
+<tr class="first"><td class="f" rowspan="3">Values per note</td><td class="k"><code>newval</code></td><td>new values added to the five</td></tr>
+<tr><td class="k"><code>selval</code></td><td>best subset of all the values</td></tr>
+<tr><td class="k"><code>noval</code></td><td>no values, no Expression Generator</td></tr>
+<tr class="first"><td class="f" rowspan="3">Synthesis Generator</td><td class="k"><code>rnn</code></td><td>recurrent decoder of DDSP-Violin</td></tr>
+<tr><td class="k"><code>birnn</code></td><td>recurrent decoder that also uses the following frames</td></tr>
+<tr><td class="k"><code>alphanote</code></td><td>&alpha; of each note constant over the note, no &alpha;(t)</td></tr>
+<tr class="first"><td class="f" rowspan="2">Synthesiser</td><td class="k"><code>detilt</code></td><td>corrections without slope</td></tr>
+<tr><td class="k"><code>filt2</code></td><td>body filter and reverberation learnt again in stage 2</td></tr>
+<tr class="first"><td class="f" rowspan="4">Losses</td><td class="k"><code>noadv</code></td><td>no adversarial loss</td></tr>
+<tr><td class="k"><code>synloss</code></td><td>synthesis parameter loss</td></tr>
+<tr><td class="k"><code>outloss</code></td><td>output parameter loss</td></tr>
+<tr><td class="k"><code>lvlloss</code></td><td>level loss</td></tr>
+</table>
+
+<h2 id="synthesiser">2. The synthesiser</h2>
+<p>MIDI-DDSP is compared with MIDI-DDSP-Violin, where only the synthesiser changes. Both have the default architecture and no
+ablation. MIDI-DDSP is given twice, trained with its released code and built in the same code as MIDI-DDSP-Violin. The control
+is measured on MIDI-DDSP-Violin alone, since the DDSP synthesiser has neither &alpha; nor &beta;.</p>
+<p><b>Stage 1.</b> The sound resynthesised from the recording.</p>
+<table class="listen grid res">
+<thead>
+<tr><th>Model</th><th class="g">Spectral loss</th><th>Output parameter loss</th><th class="g">Training work</th><th>Test work de2<br>player ev03</th><th>Test work mo4<br>player ev04</th></tr>
+</thead>
+<tbody>
+<tr class="rec last"><td class="m">Recording</td><td class="n g"></td><td class="n"></td><td class="g"></td><td class=""><div class="player" data-src="audio/models/mosa_de2_ev03_t2_02/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td class=""><div class="player" data-src="audio/models/mosa_mo4_ev04_t2_01/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr class="ddsp2"><td class="m">MIDI-DDSP-def, released code</td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ddsp"><td class="m">MIDI-DDSP-def</td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours"><td class="m">MIDI-DV-def</td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+</tbody>
+</table>
+<p><b>Stage 2.</b> The sound played from the notes alone, and the control of &alpha; and &beta;.</p>
+<table class="listen grid res">
+<thead>
+<tr><th>Model</th><th class="g">Spectral loss</th><th>Output parameter loss</th><th class="g">Control of &alpha;</th><th>Control of &beta; (dB)</th><th class="g">Training work</th><th>Test work de2<br>player ev03</th><th>Test work mo4<br>player ev04</th></tr>
+</thead>
+<tbody>
+<tr class="rec last"><td class="m">Recording</td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td class=""><div class="player" data-src="audio/models/mosa_de2_ev03_t2_02/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td class=""><div class="player" data-src="audio/models/mosa_mo4_ev04_t2_01/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr class="ddsp2"><td class="m">MIDI-DDSP-def, released code</td><td class="n g"></td><td class="n"></td><td class="n g na" colspan="2">no control</td><td class="g"></td><td></td><td></td></tr>
+<tr class="ddsp"><td class="m">MIDI-DDSP-def</td><td class="n g"></td><td class="n"></td><td class="n g na" colspan="2">no control</td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours"><td class="m">MIDI-DV-def</td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+</tbody>
+</table>
+<p><b>Stage 2, with parameters from the recording.</b> The first two evaluations of <a href="index.html#evaluation">section 5</a> of the study page.</p>
+<table class="listen grid res">
+<thead>
+<tr class="over"><th rowspan="2">Model</th><th class="g" colspan="2">Recorded f&#8320;, &alpha;(t) and values</th><th class="g" colspan="2">Predicted f&#8320; and &alpha;(t)</th></tr>
+<tr><th class="g">Spectral loss</th><th>Output parameter loss</th><th class="g">Spectral loss</th><th>Output parameter loss</th></tr>
+</thead>
+<tbody>
+<tr class="ddsp2"><td class="m">MIDI-DDSP-def, released code</td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="ddsp"><td class="m">MIDI-DDSP-def</td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="ours"><td class="m">MIDI-DV-def</td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+</tbody>
+</table>
+<p><b>Stage 2, curves.</b> The curves of the sound played from the notes alone, against those of the recording.</p>
+<table class="listen grid res">
+<thead>
+<tr><th>Model</th><th class="g">f&#8320; (cents)</th><th>Loudness (dB)</th><th>&alpha;(t)</th></tr>
+</thead>
+<tbody>
+<tr class="ddsp2"><td class="m">MIDI-DDSP-def, released code</td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="ddsp"><td class="m">MIDI-DDSP-def</td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="ours"><td class="m">MIDI-DV-def</td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+</tbody>
+</table>
+
+<h2 id="architecture">3. The architecture</h2>
+<p>From here every model has the DDSP-Violin synthesiser. The default architecture is compared with the alternate version, and
+the better of the two in stage 2 is the model of section 4.</p>
+<p><b>Stage 1.</b> The stage 1 of <code>split</code> takes the measured curves as input instead of the recording, so the two
+rows are not compared with each other.</p>
+<table class="listen grid res">
+<thead>
+<tr><th>Model</th><th class="g">Spectral loss</th><th>Output parameter loss</th><th class="g">Training work</th><th>Test work de2<br>player ev03</th><th>Test work mo4<br>player ev04</th></tr>
+</thead>
+<tbody>
+<tr class="rec last"><td class="m">Recording</td><td class="n g"></td><td class="n"></td><td class="g"></td><td class=""><div class="player" data-src="audio/models/mosa_de2_ev03_t2_02/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td class=""><div class="player" data-src="audio/models/mosa_mo4_ev04_t2_01/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr class="ours"><td class="m">MIDI-DV-def</td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="curves"><td class="m">MIDI-DV-split</td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+</tbody>
+</table>
+<p><b>Stage 2.</b></p>
+<table class="listen grid res">
+<thead>
+<tr><th>Model</th><th class="g">Spectral loss</th><th>Output parameter loss</th><th class="g">Control of &alpha;</th><th>Control of &beta; (dB)</th><th class="g">Training work</th><th>Test work de2<br>player ev03</th><th>Test work mo4<br>player ev04</th></tr>
+</thead>
+<tbody>
+<tr class="rec last"><td class="m">Recording</td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td class=""><div class="player" data-src="audio/models/mosa_de2_ev03_t2_02/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td class=""><div class="player" data-src="audio/models/mosa_mo4_ev04_t2_01/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr class="ours"><td class="m">MIDI-DV-def</td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="curves"><td class="m">MIDI-DV-split</td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+</tbody>
+</table>
+<p><b>Stage 2, with parameters from the recording.</b></p>
+<table class="listen grid res">
+<thead>
+<tr class="over"><th rowspan="2">Model</th><th class="g" colspan="2">Recorded f&#8320;, &alpha;(t) and values</th><th class="g" colspan="2">Predicted f&#8320; and &alpha;(t)</th></tr>
+<tr><th class="g">Spectral loss</th><th>Output parameter loss</th><th class="g">Spectral loss</th><th>Output parameter loss</th></tr>
+</thead>
+<tbody>
+<tr class="ours"><td class="m">MIDI-DV-def</td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="curves"><td class="m">MIDI-DV-split</td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+</tbody>
+</table>
+<p><b>Stage 2, curves.</b></p>
+<table class="listen grid res">
+<thead>
+<tr><th>Model</th><th class="g">f&#8320; (cents)</th><th>Loudness (dB)</th><th>&alpha;(t)</th></tr>
+</thead>
+<tbody>
+<tr class="ours"><td class="m">MIDI-DV-def</td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="curves"><td class="m">MIDI-DV-split</td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+</tbody>
+</table>
+
+<h2 id="ablations">4. The ablations</h2>
+<p>Each ablation is one change to the better model of section 3. Its name is that model's name followed by the token.</p>
+<p><b>Stage 1.</b> Only <code>player</code> and <code>detilt</code> change stage 1. Every other ablation uses the stage 1 of the
+model without ablations.</p>
+<table class="listen grid res">
+<thead>
+<tr><th colspan="2">Ablation</th><th class="g">Spectral loss</th><th>Output parameter loss</th><th class="g">Training work</th><th>Test work de2<br>player ev03</th><th>Test work mo4<br>player ev04</th></tr>
+</thead>
+<tbody>
+<tr class="rec last"><td class="m" colspan="2">Recording</td><td class="n g"></td><td class="n"></td><td class="g"></td><td class=""><div class="player" data-src="audio/models/mosa_de2_ev03_t2_02/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td class=""><div class="player" data-src="audio/models/mosa_mo4_ev04_t2_01/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr class="ours"><td class="m" colspan="2">no ablation</td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="1">Inputs</td><td class="m"><code>player</code></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="1">Synthesiser</td><td class="m"><code>detilt</code></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+</tbody>
+</table>
+<p><b>Stage 2.</b></p>
+<table class="listen grid res">
+<thead>
+<tr><th colspan="2">Ablation</th><th class="g">Spectral loss</th><th>Output parameter loss</th><th class="g">Control of &alpha;</th><th>Control of &beta; (dB)</th><th class="g">Training work</th><th>Test work de2<br>player ev03</th><th>Test work mo4<br>player ev04</th></tr>
+</thead>
+<tbody>
+<tr class="rec last"><td class="m" colspan="2">Recording</td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td class=""><div class="player" data-src="audio/models/mosa_de2_ev03_t2_02/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td class=""><div class="player" data-src="audio/models/mosa_mo4_ev04_t2_01/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr class="ours"><td class="m" colspan="2">no ablation</td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="3">Inputs</td><td class="m"><code>level</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours2"><td class="m"><code>bow</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours2"><td class="m"><code>player</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="1">Expression Generator</td><td class="m"><code>lik</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="3">Values per note</td><td class="m"><code>newval</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours2"><td class="m"><code>selval</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours2"><td class="m"><code>noval</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="3">Synthesis Generator</td><td class="m"><code>rnn</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours2"><td class="m"><code>birnn</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours2"><td class="m"><code>alphanote</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="2">Synthesiser</td><td class="m"><code>detilt</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours2"><td class="m"><code>filt2</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="4">Losses</td><td class="m"><code>noadv</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours2"><td class="m"><code>synloss</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours2"><td class="m"><code>outloss</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+<tr class="ours2"><td class="m"><code>lvlloss</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td><td class="g"></td><td></td><td></td></tr>
+</tbody>
+</table>
+<p><b>Stage 2, with parameters from the recording.</b></p>
+<table class="listen grid res">
+<thead>
+<tr class="over"><th colspan="2" rowspan="2">Ablation</th><th class="g" colspan="2">Recorded f&#8320;, &alpha;(t) and values</th><th class="g" colspan="2">Predicted f&#8320; and &alpha;(t)</th></tr>
+<tr><th class="g">Spectral loss</th><th>Output parameter loss</th><th class="g">Spectral loss</th><th>Output parameter loss</th></tr>
+</thead>
+<tbody>
+<tr class="ours"><td class="m" colspan="2">no ablation</td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="3">Inputs</td><td class="m"><code>level</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>bow</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>player</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="1">Expression Generator</td><td class="m"><code>lik</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="3">Values per note</td><td class="m"><code>newval</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>selval</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>noval</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="3">Synthesis Generator</td><td class="m"><code>rnn</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>birnn</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>alphanote</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="2">Synthesiser</td><td class="m"><code>detilt</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>filt2</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="4">Losses</td><td class="m"><code>noadv</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>synloss</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>outloss</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>lvlloss</code></td><td class="n g"></td><td class="n"></td><td class="n g"></td><td class="n"></td></tr>
+</tbody>
+</table>
+<p><b>Stage 2, curves.</b></p>
+<table class="listen grid res">
+<thead>
+<tr><th colspan="2">Ablation</th><th class="g">f&#8320; (cents)</th><th>Loudness (dB)</th><th>&alpha;(t)</th></tr>
+</thead>
+<tbody>
+<tr class="ours"><td class="m" colspan="2">no ablation</td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="3">Inputs</td><td class="m"><code>level</code></td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>bow</code></td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>player</code></td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="1">Expression Generator</td><td class="m"><code>lik</code></td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="3">Values per note</td><td class="m"><code>newval</code></td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>selval</code></td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>noval</code></td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="3">Synthesis Generator</td><td class="m"><code>rnn</code></td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>birnn</code></td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>alphanote</code></td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="2">Synthesiser</td><td class="m"><code>detilt</code></td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>filt2</code></td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="ours2 first"><td class="f" rowspan="4">Losses</td><td class="m"><code>noadv</code></td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>synloss</code></td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>outloss</code></td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+<tr class="ours2"><td class="m"><code>lvlloss</code></td><td class="n g"></td><td class="n"></td><td class="n"></td></tr>
+</tbody>
+</table>
+
+
+<script>
+(function () {
+  const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const players = document.querySelectorAll('.player');
+  players.forEach(p => {
+    const btn = p.querySelector('button'), bar = p.querySelector('input'), t = p.querySelector('.t');
+    const a = new Audio(); a.preload = 'none'; a.src = p.dataset.src; p._a = a;
+    a.addEventListener('timeupdate', () => { if (a.duration) { bar.value = a.currentTime / a.duration * 1000; t.textContent = fmt(a.currentTime); } });
+    a.addEventListener('ended', () => { btn.textContent = '▶'; bar.value = 0; t.textContent = '0:00'; });
+    a.addEventListener('pause', () => { btn.textContent = '▶'; });
+    a.addEventListener('play', () => { btn.textContent = '❚❚'; players.forEach(o => { if (o !== p && !o._a.paused) o._a.pause(); }); });
+    btn.addEventListener('click', () => { a.paused ? a.play() : a.pause(); });
+    bar.addEventListener('input', () => { const go = () => { a.currentTime = bar.value / 1000 * a.duration; t.textContent = fmt(a.currentTime); };
+      if (a.duration) go(); else { a.addEventListener('loadedmetadata', go, { once: true }); a.load(); } });
+  });
+  const openTarget = () => { const el = location.hash && document.querySelector(location.hash);
+    if (el && el.tagName === 'DETAILS') { el.open = true; el.scrollIntoView(); } };
+  window.addEventListener('hashchange', openTarget); openTarget();
+})();
+</script>
+
+</body>
+</html>

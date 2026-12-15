@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDSP-Violin played from notes: studies M1 to M5</title>
+<style>
+  :root { --ddsp: #9a3412; --ddsp-bg: #ffedd5; --ours: #1e40af; --ours-bg: #dbeafe; --curves: #065f46; --curves-bg: #d1fae5; --oursz: #6d28d9; --oursz-bg: #ede9fe;
+          --rec: #374151; --rec-bg: #f3f4f6; --line: #e5e7eb; --line2: #cbd5e1; --muted: #6b7280;
+          --train: #475569; --train-bg: #f1f5f9; --test: #6d28d9; --test-bg: #ede9fe; --strong: #94a3b8; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         max-width: 1120px; margin: 2em auto; padding: 0 1em; color: #1f2937; line-height: 1.5; }
+  h1 { margin-bottom: 0.1em; }  h1 + p { color: var(--muted); margin-top: 0; }
+  h2 { margin-top: 2.2em; border-bottom: 1px solid var(--line2); padding-bottom: 0.2em; font-size: 1.35em; }
+  h3 { margin-top: 2em; font-size: 1.15em; }  h4 { margin: 1.4em 0 0.2em; font-size: 1em; color: #374151; }
+  table { border-collapse: collapse; width: 100%; margin: 0.6em 0 1.4em; font-size: 0.95em; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; }
+  th { font-weight: 600; background: #f8fafc; }
+  th:first-child, td:first-child { text-align: left; white-space: nowrap; }
+  td.m { font-weight: 600; border-left: 4px solid var(--line2); white-space: normal !important; min-width: 275px; }
+  tr.ddsp td.m { color: var(--ddsp); background: var(--ddsp-bg); border-left-color: var(--ddsp); }
+  tr.ddsp2 td.m { color: var(--ddsp); background: #fff7ed; border-left-color: #fdba74; }
+  tr.ours td.m { color: var(--ours); background: var(--ours-bg); border-left-color: var(--ours); }
+  tr.ours2 td.m { color: var(--ours); background: #eff6ff; border-left-color: #93c5fd; }
+  tr.oursz td.m { color: var(--oursz); background: var(--oursz-bg); border-left-color: var(--oursz); }
+  tr.oursz2 td.m { color: var(--oursz); background: #f5f3ff; border-left-color: #c4b5fd; }
+  tr.curves td.m { color: var(--curves); background: var(--curves-bg); border-left-color: var(--curves); }
+  tr.curves2 td.m { color: var(--curves); background: #ecfdf5; border-left-color: #6ee7b7; }
+  tr.var td.m { color: var(--curves); background: #f7fef9; border-left: 4px dashed #6ee7b7; font-weight: 500; }
+  tr.rec td.m { color: var(--rec); background: var(--rec-bg); border-left-color: var(--line2); }
+  .legend span { display: inline-block; padding: 1px 8px; margin: 2px 12px 2px 0; border-left: 4px solid; font-weight: 600; }
+  .legend .ddsp { color: var(--ddsp); background: var(--ddsp-bg); border-color: var(--ddsp); }
+  .legend .ours { color: var(--ours); background: var(--ours-bg); border-color: var(--ours); }
+  .legend .curves { color: var(--curves); background: var(--curves-bg); border-color: var(--curves); }
+  .legend .var { color: var(--curves); background: #f7fef9; border-left-style: dashed; border-color: #6ee7b7; font-weight: 500; }
+  th.ex { text-align: center; }
+  td.sep, th.sep { border-left: 1px solid var(--line2); }
+  tr.loss td { background: #f8fafc; color: #374151; font-variant-numeric: tabular-nums; }
+  table.info th, table.info td { text-align: left; }  table.info td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .player { display: inline-flex; align-items: center; gap: 6px; }
+  .player button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line2); background: #fff; color: #1f2937;
+                   font-size: 11px; line-height: 1; cursor: pointer; padding: 0; }
+  .player button:hover { background: #f1f5f9; }
+  .player input[type=range] { width: 84px; margin: 0; accent-color: #475569; }
+  .player .t { font-size: 0.78em; color: var(--muted); width: 2.6em; text-align: right; font-variant-numeric: tabular-nums; }
+  a { color: #1d4ed8; }
+  .muted { color: var(--muted); font-size: 0.95em; }
+  .badge { display: inline-block; font-size: 0.72em; font-weight: 600; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 4px;
+           margin-left: 8px; vertical-align: middle; }
+  .badge.train { background: var(--train-bg); color: var(--train); }  .badge.test { background: var(--test-bg); color: var(--test); }
+  .badge.kind { background: #f3f4f6; color: #374151; margin-left: 4px; }
+  .model { border-left: 4px solid var(--line2); padding: 0.1em 1em; margin: 1em 0; }
+  .model.ddsp { border-color: var(--ddsp); }  .model.ours { border-color: var(--ours); }
+  details { margin: 0.4em 0 0.8em; }  summary { cursor: pointer; color: #1d4ed8; }
+  details img { max-width: 100%; margin-top: 0.6em; border: 1px solid var(--line); }
+  ul { margin-top: 0.3em; }  li { margin: 0.15em 0; }
+  details.part { margin-top: 1.1em; padding: 0.5em 0 0.2em; border-top: 4px solid var(--band); }
+  details.part > summary { font-size: 1.2em; font-weight: 600; color: var(--band); }
+  details.part[open] > summary { margin-bottom: 0.6em; }
+  .p0 { --band: #94a3b8; }  .p1 { --band: #475569; }  .p2 { --band: #0f766e; }  .p3 { --band: #6d28d9; }  .p4 { --band: #be123c; }
+  p.lead { color: #374151; margin: 0.2em 0 0.8em; }
+  td.set { text-align: left; white-space: nowrap; color: #374151; font-size: 0.92em; }
+  .exname { font-size: 0.76em; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+  table.listen td.m { min-width: 215px; vertical-align: top; padding-top: 10px; }
+  table.grid { border: 1px solid var(--strong); }
+  table.grid thead th { border-bottom: 2px solid var(--strong); }
+  table.grid thead tr.over th { border-bottom: 1px solid var(--line); color: #334155; }
+  table.grid th.g, table.grid td.g { border-left: 2px solid var(--line2); }
+  table.grid td.set { border-left: 1px solid var(--line); }
+  table.grid tr.last td, table.grid td.m[rowspan] { border-bottom: 2px solid var(--strong); }
+  table.grid tr.group td { background: #f1f5f9; color: #334155; font-weight: 700; font-size: 0.8em; letter-spacing: 0.05em;
+                           text-transform: uppercase; padding: 7px 8px; border-top: 2px solid var(--strong); border-bottom: 2px solid var(--strong); }
+  table.grid td.n { font-variant-numeric: tabular-nums; }
+  img.diagram { max-width: 100%; border: 1px solid var(--line); }
+  p.nav a { display: inline-block; margin: 0 1.2em 0.2em 0; font-size: 0.95em; }
+  table.info td:first-child { color: #374151; font-weight: 600; }  table.info tr.group td { font-weight: 400; }
+  p.result { margin: 0.6em 0 1em; }
+  details.part h3 { margin-top: 1.2em; }
+  p.q { margin-top: 0.2em; font-style: italic; color: #374151; }
+  p.note, ul.note { color: var(--muted); font-size: 0.95em; }
+  p.result, ul.result { border-left: 4px solid var(--band); padding-left: 0.8em; }
+  ul.result { list-style: none; margin-left: 0; padding-left: 0.8em; }
+  ul.changes > li { font-weight: 600; margin-top: 0.4em; }  ul.changes ul { font-weight: 400; margin: 0.1em 0 0.2em; }
+  details.chart { margin: -0.8em 0 1.6em; }  details.chart summary { font-size: 0.9em; }
+  .legend-lines span { display: inline-block; margin: 2px 14px 0 0; font-size: 0.85em; font-weight: 600; }
+  tr.group td { background: #fff; color: var(--muted); font-size: 0.85em; text-align: left; padding: 12px 8px 2px; border-bottom: 1px solid var(--line2); }
+  table { border-top: 2px solid var(--line2); }
+
+  body { max-width: 980px; }
+  .aims, .steps { padding-left: 1.3em; }  .aims li, .steps li { margin: 0.3em 0; }
+  figure.arch { margin: 1.2em 0 1.4em; }  figure.arch figcaption { color: var(--muted); font-size: 0.92em; margin-top: 0.4em; }
+  details.formulas { margin: 0.2em 0 1em; }  details.formulas td { padding: 9px 8px; }
+  details.formulas td:nth-child(2) { white-space: nowrap; }
+  details.data { margin: 0.3em 0 0.9em; }  .scroll { overflow-x: auto; }
+  table.data { font-size: 0.86em; }  table.data td, table.data th { white-space: nowrap; padding: 5px 7px; }
+  table.data td.l, table.data th.l { text-align: left; }  table.data td:not(.l), table.data th:not(.l) { text-align: center; }
+  table.data tr.sep td { border-top: 2px solid var(--line2); }
+  table.names { width: auto; font-size: 0.92em; }  table.names td { text-align: left; vertical-align: top; padding: 2px 14px 2px 8px; border-bottom: none; }
+  table.names td.f { font-weight: 600; }  table.names td.k { white-space: nowrap; }  table.names tr.first td { border-top: 1px solid var(--line2); padding-top: 5px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+</style>
+</head>
+<body>
+<h1>DDSP-Violin played from notes: studies M1 to M5</h1>
+
+<p>Five studies that prepare a decoder to play DDSP-Violin from notes instead of from a recording. The decoder takes as input
+only the pitch f&#8320;, the loudness, the brightness &alpha; and the bow position &beta;.</p>
+
+<h2 id="m1">M1. Time-varying physical model</h2>
+<p>In Papers 1 and 2 the bowing inputs of the physical model were constant within a note. M1 varies the pitch f&#8320;, the bow
+force f<sub>b</sub>, the bow speed v<sub>b</sub> and the bow position x<sub>b</sub>, separately and together, to check that it stays stable and in
+tune.</p>
+<p>The tests are:</p>
+<ul class="steps">
+<li><b>T1, constant reference.</b> x<sub>b</sub> = 1/3, at the node <i>k</i> = 3, and the nearby position x<sub>b</sub> = 0.35.</li>
+<li><b>T2, bow force.</b> Short and long attacks, a release to silence, a sudden stop and restart, and a crescendo.</li>
+<li><b>T3, bow speed.</b> Small changes during the sustain and a change of bow direction.</li>
+<li><b>T4, bow position.</b> A gradual movement of the contact point across the node <i>k</i> = 3.</li>
+<li><b>T5, pitch.</b> Shallow and wide vibrato, a glissando over a fifth, and stepped note changes.</li>
+<li><b>T6, combined controls.</b> A phrase of 30 s and six notes in which every control moves.</li>
+</ul>
+<p>T1 to T5 give 16 outputs per string. A test passes if its median harmonic energy ratio (HER) is at least 0.40 and its
+pitch score is at least 0.80.</p>
+<div class="scroll"><table class="data">
+<tr><th class="l"></th><th>G</th><th>D</th><th>A</th><th>E</th></tr>
+<tr><td class="l">T1 to T5, outputs that pass</td><td>16 of 16</td><td>16 of 16</td><td>16 of 16</td><td>16 of 16</td></tr>
+<tr><td class="l">T1 to T5, lowest median HER</td><td>0.81</td><td>0.70</td><td>0.54</td><td>0.44</td></tr>
+<tr><td class="l">T1 to T5, lowest pitch score</td><td>0.99</td><td>1.00</td><td>1.00</td><td>0.88</td></tr>
+<tr><td class="l">T6, combined phrase</td><td>passes</td><td>passes</td><td>passes</td><td>pitch score 0.77</td></tr>
+</table></div>
+<p>The physical model stays stable while its controls move. Only the pitch in the upper register of the E string is less
+accurate.</p>
+
+<h2 id="m2">M2. Decoder with direct controls</h2>
+<p>The decoder of DDSP-Violin takes as input a latent z extracted from the recording. M2 removes z. The harmonic-amplitude
+encoder of Paper 2 is kept fixed as a teacher, and a new decoder, the student, is trained from scratch with f&#8320;, the
+loudness and the teacher's &alpha; and &beta; as inputs. The body filter of Paper 2 is kept fixed.</p>
+<p>Three ways of training are compared, with three runs each:</p>
+<ul class="steps">
+<li><b>Soft.</b> &beta; is the teacher's distribution over the node orders <i>k</i>, for 100,000 steps.</li>
+<li><b>One-hot.</b> &beta; is the teacher's most likely node order, for 100,000 steps.</li>
+<li><b>Soft, then labelled one-hot.</b> Each soft run is continued from step 90,000 for 10,000 steps with the labelled node
+order as a one-hot &beta;, training only the input layers of &beta;.</li>
+</ul>
+<p>The students are evaluated on the steady notes of the test set of Paper 2, with three measures:</p>
+<ul class="steps">
+<li><b>Fidelity.</b> The spectral loss against the original audio over the 1,651 test samples, with DDSP-Violin as the
+reference.</li>
+<li><b>Brightness response.</b> The Spearman correlation &rho; between &alpha; and the spectral centroid, over eight values
+of &alpha; per sample. A larger &alpha; is darker, so &rho; = &minus;1 is ideal.</li>
+<li><b>Bow-position response.</b> How much farther each targeted harmonic falls below its neighbours when its node order is
+set instead of <i>k</i> = 0, in dB. The mask alone gives the expected depth.</li>
+</ul>
+<p>The results are:</p>
+<ul class="steps">
+<li><b>Fidelity.</b> Removing z costs little. The students have a spectral loss of 5.19 to 5.42,
+against 5.13 to 5.16 for DDSP-Violin.
+<details class="data">
+<summary>Spectral loss on the 1,651 test samples, pooled and by string</summary>
+<div class="scroll"><table class="data">
+<tr><th class="l">Configuration</th><th>Run</th><th>Spectral loss</th><th>G</th><th>D</th><th>A</th><th>E</th></tr>
+<tr><td class="l">student, soft</td><td>1</td><td>5.367</td><td>5.264</td><td>4.994</td><td>5.568</td><td>6.026</td></tr>
+<tr><td class="l">student, soft</td><td>2</td><td>5.424</td><td>5.211</td><td>4.935</td><td>5.677</td><td>6.473</td></tr>
+<tr><td class="l">student, soft</td><td>3</td><td>5.332</td><td>5.224</td><td>4.885</td><td>5.513</td><td>6.188</td></tr>
+<tr><td class="l">student, one-hot</td><td>1</td><td>5.318</td><td>5.269</td><td>4.937</td><td>5.446</td><td>5.999</td></tr>
+<tr><td class="l">student, one-hot</td><td>2</td><td>5.332</td><td>5.226</td><td>4.948</td><td>5.507</td><td>6.067</td></tr>
+<tr><td class="l">student, one-hot</td><td>3</td><td>5.351</td><td>5.309</td><td>4.984</td><td>5.467</td><td>6.004</td></tr>
+<tr><td class="l">student, soft then labelled one-hot</td><td>1</td><td>5.191</td><td>5.173</td><td>4.779</td><td>5.322</td><td>5.860</td></tr>
+<tr><td class="l">student, soft then labelled one-hot</td><td>2</td><td>5.236</td><td>5.180</td><td>4.836</td><td>5.373</td><td>5.953</td></tr>
+<tr><td class="l">student, soft then labelled one-hot</td><td>3</td><td>5.244</td><td>5.228</td><td>4.821</td><td>5.375</td><td>5.932</td></tr>
+<tr class="sep"><td class="l">DDSP-Violin</td><td>1</td><td>5.139</td><td>5.119</td><td>4.765</td><td>5.267</td><td>5.739</td></tr>
+<tr><td class="l">DDSP-Violin</td><td>2</td><td>5.134</td><td>5.130</td><td>4.775</td><td>5.215</td><td>5.744</td></tr>
+<tr><td class="l">DDSP-Violin</td><td>3</td><td>5.160</td><td>5.172</td><td>4.808</td><td>5.242</td><td>5.725</td></tr>
+</table></div>
+</details></li>
+<li><b>Brightness response.</b> &rho; is &minus;1.00 in every run from the 5th to the 95th percentile of the teacher's
+&alpha;, and weakens only outside that range.
+<details class="data">
+<summary>&rho; between &alpha; and the spectral centroid, as median [interquartile range] over 1,595 samples</summary>
+<div class="scroll"><table class="data">
+<tr><th class="l">Configuration</th><th>Run</th><th>5th to 95th percentile<br>[&minus;0.42, 1.40]</th><th>1st to 99th percentile<br>[&minus;0.91, 2.28]</th><th>Minimum to maximum<br>[&minus;1.00, 4.76]</th></tr>
+<tr><td class="l">student, soft</td><td>1</td><td>&minus;1.00 [&minus;1.00, &minus;1.00]</td><td>&minus;1.00 [&minus;1.00, &minus;0.98]</td><td>&minus;0.67 [&minus;0.79, &minus;0.55]</td></tr>
+<tr><td class="l">student, soft</td><td>2</td><td>&minus;1.00 [&minus;1.00, &minus;1.00]</td><td>&minus;1.00 [&minus;1.00, &minus;0.98]</td><td>&minus;0.79 [&minus;1.00, &minus;0.55]</td></tr>
+<tr><td class="l">student, soft</td><td>3</td><td>&minus;1.00 [&minus;1.00, &minus;1.00]</td><td>&minus;1.00 [&minus;1.00, &minus;1.00]</td><td>&minus;1.00 [&minus;1.00, &minus;0.86]</td></tr>
+<tr><td class="l">student, one-hot</td><td>1</td><td>&minus;1.00 [&minus;1.00, &minus;1.00]</td><td>&minus;1.00 [&minus;1.00, &minus;1.00]</td><td>&minus;1.00 [&minus;1.00, &minus;0.76]</td></tr>
+<tr><td class="l">student, one-hot</td><td>2</td><td>&minus;1.00 [&minus;1.00, &minus;1.00]</td><td>&minus;0.98 [&minus;1.00, &minus;0.93]</td><td>&minus;0.76 [&minus;0.98, &minus;0.62]</td></tr>
+<tr><td class="l">student, one-hot</td><td>3</td><td>&minus;1.00 [&minus;1.00, &minus;1.00]</td><td>&minus;1.00 [&minus;1.00, &minus;1.00]</td><td>&minus;0.79 [&minus;0.93, &minus;0.67]</td></tr>
+<tr><td class="l">student, soft then labelled one-hot</td><td>1</td><td>&minus;1.00 [&minus;1.00, &minus;1.00]</td><td>&minus;0.98 [&minus;1.00, &minus;0.93]</td><td>&minus;0.52 [&minus;0.55, &minus;0.31]</td></tr>
+<tr><td class="l">student, soft then labelled one-hot</td><td>2</td><td>&minus;1.00 [&minus;1.00, &minus;1.00]</td><td>&minus;1.00 [&minus;1.00, &minus;1.00]</td><td>&minus;0.76 [&minus;0.90, &minus;0.60]</td></tr>
+<tr><td class="l">student, soft then labelled one-hot</td><td>3</td><td>&minus;1.00 [&minus;1.00, &minus;1.00]</td><td>&minus;0.93 [&minus;0.98, &minus;0.86]</td><td>&minus;0.52 [&minus;0.74, &minus;0.40]</td></tr>
+</table></div>
+</details></li>
+<li><b>Bow-position response.</b> The depths are within 1.3 dB of the mask alone.
+<details class="data">
+<summary>Added depth of each targeted harmonic against <i>k</i> = 0, in dB</summary>
+<div class="scroll"><table class="data">
+<tr><th class="l" rowspan="2">Configuration</th><th rowspan="2">Run</th><th colspan="5"><i>k</i> = 2</th><th colspan="3"><i>k</i> = 3</th><th colspan="2"><i>k</i> = 4</th><th colspan="2"><i>k</i> = 5</th></tr>
+<tr class="sub"><th>h<sub>2</sub></th><th>h<sub>4</sub></th><th>h<sub>6</sub></th><th>h<sub>8</sub></th><th>h<sub>10</sub></th><th>h<sub>3</sub></th><th>h<sub>6</sub></th><th>h<sub>9</sub></th><th>h<sub>4</sub></th><th>h<sub>8</sub></th><th>h<sub>5</sub></th><th>h<sub>10</sub></th></tr>
+<tr><td class="l">student, soft</td><td>1</td><td>21.8</td><td>16.5</td><td>13.5</td><td>11.0</td><td>9.3</td><td>15.9</td><td>9.5</td><td>6.6</td><td>10.8</td><td>6.1</td><td>8.3</td><td>3.9</td></tr>
+<tr><td class="l">student, soft</td><td>2</td><td>21.7</td><td>16.2</td><td>13.3</td><td>10.9</td><td>9.2</td><td>15.8</td><td>9.7</td><td>6.5</td><td>10.5</td><td>6.0</td><td>8.5</td><td>3.8</td></tr>
+<tr><td class="l">student, soft</td><td>3</td><td>21.7</td><td>16.4</td><td>13.3</td><td>11.0</td><td>9.2</td><td>15.4</td><td>9.6</td><td>6.6</td><td>10.7</td><td>6.0</td><td>8.3</td><td>3.9</td></tr>
+<tr><td class="l">student, one-hot</td><td>1</td><td>20.9</td><td>16.2</td><td>13.4</td><td>10.9</td><td>9.2</td><td>14.3</td><td>9.6</td><td>6.6</td><td>10.7</td><td>6.1</td><td>8.1</td><td>3.9</td></tr>
+<tr><td class="l">student, one-hot</td><td>2</td><td>21.3</td><td>16.4</td><td>13.2</td><td>10.9</td><td>9.2</td><td>14.3</td><td>9.6</td><td>6.6</td><td>10.7</td><td>6.0</td><td>8.1</td><td>3.9</td></tr>
+<tr><td class="l">student, one-hot</td><td>3</td><td>20.8</td><td>16.0</td><td>13.2</td><td>10.9</td><td>9.2</td><td>14.2</td><td>9.4</td><td>6.7</td><td>10.7</td><td>6.0</td><td>8.3</td><td>3.8</td></tr>
+<tr><td class="l">student, soft then labelled one-hot</td><td>1</td><td>21.5</td><td>16.3</td><td>13.3</td><td>10.9</td><td>9.1</td><td>15.0</td><td>9.8</td><td>6.8</td><td>10.8</td><td>6.0</td><td>8.3</td><td>3.9</td></tr>
+<tr><td class="l">student, soft then labelled one-hot</td><td>2</td><td>21.4</td><td>16.3</td><td>13.4</td><td>11.1</td><td>9.3</td><td>15.1</td><td>9.7</td><td>6.7</td><td>10.7</td><td>6.0</td><td>8.4</td><td>3.8</td></tr>
+<tr><td class="l">student, soft then labelled one-hot</td><td>3</td><td>21.4</td><td>16.4</td><td>13.4</td><td>10.9</td><td>9.2</td><td>15.0</td><td>9.7</td><td>6.7</td><td>10.6</td><td>6.1</td><td>8.4</td><td>3.9</td></tr>
+<tr class="sep"><td class="l">bow-position mask only</td><td></td><td>21.6</td><td>16.0</td><td>12.8</td><td>10.7</td><td>9.1</td><td>14.6</td><td>9.4</td><td>6.7</td><td>10.7</td><td>6.0</td><td>8.1</td><td>4.0</td></tr>
+</table></div>
+</details></li>
+</ul>
+
+<h2 id="m3">M3. Measurements from real playing</h2>
+<p>M3 measures note timing, envelopes, loudness and vibrato in real recordings, so that the performances of M4 move as real
+playing does. Two datasets are used:</p>
+<ul class="steps">
+<li><b>Paris.</b> 218 isolated notes, labelled by string, pitch and dynamic.</li>
+<li><b>Berlin.</b> 12 solo performances without labels, which give the notes in sequence, their transitions and the
+gaps.</li>
+</ul>
+<p>The measures of each Paris note are:</p>
+<ul class="steps">
+<li><b>Note boundaries.</b> Where the RMS envelope stays above 10% of its peak. The core is the middle half of that span.</li>
+<li><b>Attack and release.</b> From the start of the note to the first frame at 90% of the sustain level, and from the last
+such frame to the end.</li>
+<li><b>Sustain.</b> The median of the envelope over the core, and its standard deviation in dB, the sustain modulation.</li>
+<li><b>Loudness.</b> The median A-weighted loudness over the core.</li>
+<li><b>Vibrato.</b> The rate, which is the frequency of the strongest oscillation of the pitch over the core, and the depth,
+from its lowest to its highest pitch.</li>
+</ul>
+<p>Every frame of the Berlin recordings is labelled as note, transition or gap.</p>
+<p>The Paris notes by dynamic and by string, as median [interquartile range], with the loudness in dB above the median of
+pp:</p>
+<div class="scroll"><table class="data">
+<tr><th class="l">Group</th><th>Notes</th><th>Attack (s)</th><th>Release (s)</th><th>Loudness (dB)</th><th>Sustain modulation (dB)</th></tr>
+<tr><td class="l">pp</td><td>82</td><td>0.86 [0.62, 1.25]</td><td>0.63 [0.50, 1.09]</td><td>0.0 [&minus;1.6, 1.8]</td><td>1.44</td></tr>
+<tr><td class="l">mf</td><td>74</td><td>0.43 [0.32, 0.57]</td><td>0.63 [0.40, 1.01]</td><td>7.4 [6.0, 10.0]</td><td>1.29</td></tr>
+<tr><td class="l">ff</td><td>62</td><td>0.06 [0.02, 0.18]</td><td>0.12 [0.08, 0.21]</td><td>17.1 [16.5, 19.1]</td><td>1.13</td></tr>
+<tr class="sep"><td class="l">G</td><td>55</td><td>0.46 [0.12, 1.01]</td><td>0.39 [0.20, 0.57]</td><td>11.7 [4.5, 18.3]</td><td>1.36</td></tr>
+<tr><td class="l">D</td><td>60</td><td>0.44 [0.25, 0.72]</td><td>0.57 [0.22, 0.78]</td><td>7.8 [1.4, 16.6]</td><td>1.24</td></tr>
+<tr><td class="l">A</td><td>62</td><td>0.43 [0.21, 0.72]</td><td>0.64 [0.28, 1.17]</td><td>5.4 [&minus;1.0, 14.0]</td><td>1.32</td></tr>
+<tr><td class="l">E</td><td>41</td><td>0.48 [0.16, 0.77]</td><td>0.50 [0.21, 0.97]</td><td>5.0 [&minus;0.1, 15.7]</td><td>1.34</td></tr>
+</table></div>
+<p>Their vibrato, as median [interquartile range]:</p>
+<div class="scroll"><table class="data">
+<tr><th class="l">String</th><th>Notes</th><th>With vibrato</th><th>Rate (Hz)</th><th>Depth (cents)</th></tr>
+<tr><td class="l">G</td><td>55</td><td>52</td><td>5.31 [5.19, 5.52]</td><td>19.6 [16.5, 23.1]</td></tr>
+<tr><td class="l">D</td><td>60</td><td>52</td><td>5.25 [5.09, 5.47]</td><td>14.5 [12.0, 17.4]</td></tr>
+<tr><td class="l">A</td><td>62</td><td>54</td><td>5.20 [5.08, 5.31]</td><td>12.7 [11.1, 15.1]</td></tr>
+<tr><td class="l">E</td><td>41</td><td>36</td><td>5.15 [5.07, 5.35]</td><td>14.1 [12.4, 19.6]</td></tr>
+</table></div>
+
+<h2 id="m4">M4. Performance dataset</h2>
+<p>Steady notes cannot teach a decoder how moving controls sound. M4 synthesises performances with the physical model, in
+which every control moves and is known, and prepares the real recordings of M3 in the same form.</p>
+<p>The playing comes from the two datasets of M3:</p>
+<ul class="steps">
+<li><b>Berlin.</b> The whole pitch curve of each recording, with its notes, transitions and gaps, in ten versions.</li>
+<li><b>Paris.</b> Each note at its measured length, in sequences of six notes separated by gaps of 0.3 to 1.5 s, in three
+versions.</li>
+</ul>
+<p>A version keeps the notes and the timing of the recording, and changes how they are played:</p>
+<ul class="steps">
+<li><b>Pitch.</b> Transposed as a whole to about half an octave above its main string, with a random offset of up to two
+semitones. The string of each note is estimated from its pitch.</li>
+<li><b>Loudness.</b> A base level per version, which drifts slowly from note to note. Each note keeps its measured
+envelope.</li>
+<li><b>Brightness.</b> A brightness position per version, which drifts slowly from note to note.</li>
+<li><b>Bow position.</b> <i>k</i> is sampled once for each group of a few notes.</li>
+<li><b>Vibrato.</b> Kept on G and D, and removed on A and E, where it makes the loudness of the physical model jump.</li>
+</ul>
+<p>The four parameters of the physical model are set from these controls:</p>
+<ul class="steps">
+<li><b>Finger position.</b> Set by f&#8320;.</li>
+<li><b>Bow position x<sub>b</sub>.</b> 1/<i>k</i>, and one fixed position away from the nodes for <i>k</i> = 0.</li>
+<li><b>Bow force f<sub>b</sub> and bow speed v<sub>b</sub>.</b> Taken from a table of the loudness and the brightness measured on a grid of
+string, pitch, <i>k</i>, f<sub>b</sub> and v<sub>b</sub>, as the setting closest to the level and the brightness asked for.</li>
+</ul>
+<p>Each string is simulated separately and keeps ringing after the bow leaves it. The sum is filtered by a body response, and
+each note is checked with the gates of Paper 2.</p>
+<p>Each performance is stored with the four curves that the decoder takes as input:</p>
+<ul class="steps">
+<li><b>f&#8320; and <i>k</i>.</b> The values given to the physical model.</li>
+<li><b>Loudness.</b> Measured on the audio.</li>
+<li><b>&alpha;.</b> Fitted in each frame on the decay of the first ten harmonics, with the body response divided out.</li>
+</ul>
+<p>The Paris notes and the Berlin recordings are prepared with the same four curves, measured on the recording. Three things
+differ:</p>
+<ul class="steps">
+<li><b>Level.</b> One gain per set. No file is normalised on its own.</li>
+<li><b>&alpha;.</b> Measured with the body response in, since the response of the violin is unknown.</li>
+<li><b><i>k</i>.</b> The node order whose harmonic is at least 6 dB below its neighbours, while every harmonic that is not a
+multiple of <i>k</i> stays within 3 dB of its own. Otherwise <i>k</i> = 0.</li>
+</ul>
+<p>The three training sets are:</p>
+<div class="scroll"><table class="data">
+<tr><th class="l">Set</th><th>Files</th><th>Audio</th><th>Train / validation / test (min)</th><th>Notes with <i>k</i> &ne; 0</th></tr>
+<tr><td class="l">synthetic</td><td>234 performances</td><td>161 min</td><td>121 / 20 / 19</td><td>2,986 of 5,273</td></tr>
+<tr><td class="l">Paris</td><td>214 notes</td><td>28 min</td><td>21.2 / 3.4 / 3.4</td><td>53 of 214</td></tr>
+<tr><td class="l">Berlin</td><td>12 recordings</td><td>7.9 min</td><td>6.0 / 1.0 / 0.9</td><td>92 of 470</td></tr>
+</table></div>
+
+<h2 id="m5">M5. Decoder trained on performances</h2>
+<p>M5 trains the decoder from scratch on each of the three sets of M4, and measures its fidelity and the response of its two
+controls. Three forms are trained on each set, with three runs each:</p>
+<ul class="steps">
+<li><b><i>k</i> to the decoder.</b> The node order is an input of the decoder and sets the bow-position mask.</li>
+<li><b><i>k</i> in the mask only.</b> The node order only sets the mask.</li>
+<li><b><i>k</i> and the string.</b> As the first form, with the string as an input. Not trained on Berlin, which has no string
+labels.</li>
+</ul>
+<p>The body filter is kept fixed for the synthetic set and learnt for Paris and Berlin, whose violins are unknown.</p>
+<p>The first models come out too loud, which the spectral loss tolerates at low levels. Four changes are tested on the form
+with <i>k</i> to the decoder:</p>
+<ul class="steps">
+<li><b>Level matching.</b> The mean absolute difference between the A-weighted level of the sound and of the recording, in
+dB, with a weight of 0.9. Also with weights of 2 and 4 on the synthetic set, one run each, and with the string form on
+Paris.</li>
+<li><b>Level excess.</b> The same difference, only where the sound is louder, with a weight of 0.3.</li>
+<li><b>Noise cap.</b> The noise is multiplied by 0.3.</li>
+<li><b>Mel term.</b> The mean absolute difference of the log mel spectrograms, with a weight of 3.</li>
+</ul>
+<p>Each test file is synthesised whole from its curves, with the checkpoint chosen on the validation files. The measures
+are:</p>
+<ul class="steps">
+<li><b>Fidelity.</b> The spectral loss.</li>
+<li><b>Level error.</b> The absolute difference in level between the sound and the recording, in dB, by part of the
+note.</li>
+<li><b>Brightness and bow-position response.</b> As in M2.</li>
+</ul>
+<p>The student of M2 is evaluated on the same test files, for fidelity and level.</p>
+<p>The results are:</p>
+<ul class="steps">
+<li><b>Fidelity.</b> On each set the forms and the loss changes stay within the spread between runs, which is 8.05 to 8.51 on
+the synthetic set, 5.95 to 6.50 on Paris and 6.15 to 6.90 on Berlin. Level matching costs fidelity at the weights
+of 2 and 4 (8.58 and 9.15). The student of M2 is far from all of them, at 41.7 to
+62.9.
+<details class="data">
+<summary>Spectral loss on the test files, one value per run</summary>
+<div class="scroll"><table class="data">
+<tr><th class="l">Training set</th><th class="l">Form</th><th class="l">Loss change</th><th>Spectral loss</th></tr>
+<tr><td class="l">synthetic</td><td class="l"><i>k</i> to the decoder</td><td class="l">none</td><td>8.22 / 8.23 / 8.37</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> in the mask only</td><td class="l">none</td><td>8.19 / 8.45 / 8.15</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> and the string</td><td class="l">none</td><td>8.18 / 8.05 / 8.25</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 0.9</td><td>8.41 / 8.26 / 8.21</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 2</td><td>8.58</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 4</td><td>9.15</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level excess 0.3</td><td>8.22 / 8.23 / 8.33</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">noise cap 0.3</td><td>8.29 / 8.43 / 8.40</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">mel term 3</td><td>8.06 / 8.51 / 8.31</td></tr>
+<tr><td class="l"></td><td class="l">steady-note student (M2)</td><td class="l"></td><td>44.22 / 41.72 / 52.82</td></tr>
+<tr class="sep"><td class="l">Paris</td><td class="l"><i>k</i> to the decoder</td><td class="l">none</td><td>6.50 / 6.27 / 6.16</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> in the mask only</td><td class="l">none</td><td>6.32 / 6.40 / 6.41</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> and the string</td><td class="l">none</td><td>6.17 / 6.13 / 6.25</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 0.9</td><td>6.29 / 6.28 / 6.41</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level excess 0.3</td><td>6.03 / 6.26 / 6.46</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">noise cap 0.3</td><td>6.21 / 5.95 / 6.30</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">mel term 3</td><td>6.42 / 6.18 / 6.14</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> and the string</td><td class="l">level matching 0.9</td><td>6.07 / 6.07 / 6.23</td></tr>
+<tr><td class="l"></td><td class="l">steady-note student (M2)</td><td class="l"></td><td>47.96 / 56.47 / 47.32</td></tr>
+<tr class="sep"><td class="l">Berlin</td><td class="l"><i>k</i> to the decoder</td><td class="l">none</td><td>6.69 / 6.60 / 6.41</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> in the mask only</td><td class="l">none</td><td>6.59 / 6.75 / 6.48</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 0.9</td><td>6.28 / 6.49 / 6.67</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level excess 0.3</td><td>6.56 / 6.15 / 6.75</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">noise cap 0.3</td><td>6.38 / 6.66 / 6.74</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">mel term 3</td><td>6.90 / 6.87 / 6.38</td></tr>
+<tr><td class="l"></td><td class="l">steady-note student (M2)</td><td class="l"></td><td>62.93 / 62.51 / 61.86</td></tr>
+</table></div>
+</details></li>
+<li><b>Level error.</b> Level matching lowers the error in every part of the note on the three sets, on average over the
+runs. It is kept.
+<details class="data">
+<summary>Level error in dB by part of the note, one value per run</summary>
+<div class="scroll"><table class="data">
+<tr><th class="l">Training set</th><th class="l">Form</th><th class="l">Loss change</th><th>Note beginning</th><th>Steady part</th><th>End</th><th>Transition</th><th>Gap</th></tr>
+<tr><td class="l">synthetic</td><td class="l"><i>k</i> to the decoder</td><td class="l">none</td><td>2.98 / 3.93 / 3.66</td><td>2.20 / 2.49 / 2.69</td><td>3.03 / 3.63 / 3.56</td><td>2.29 / 2.42 / 2.50</td><td>2.24 / 2.62 / 2.49</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> in the mask only</td><td class="l">none</td><td>3.46 / 3.28 / 3.05</td><td>2.66 / 2.48 / 2.23</td><td>3.54 / 3.39 / 2.80</td><td>2.70 / 2.85 / 2.61</td><td>2.29 / 2.37 / 2.02</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> and the string</td><td class="l">none</td><td>3.34 / 3.26 / 3.23</td><td>2.53 / 2.51 / 2.32</td><td>3.50 / 3.51 / 3.48</td><td>2.76 / 2.81 / 2.67</td><td>1.89 / 1.96 / 1.92</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 0.9</td><td>2.72 / 1.92 / 2.39</td><td>2.00 / 1.60 / 1.75</td><td>2.72 / 2.26 / 2.50</td><td>2.07 / 1.52 / 2.01</td><td>1.39 / 0.92 / 1.57</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 2</td><td>1.62</td><td>1.72</td><td>2.01</td><td>1.82</td><td>0.75</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 4</td><td>1.44</td><td>1.30</td><td>1.66</td><td>1.12</td><td>0.61</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level excess 0.3</td><td>2.86 / 2.95 / 2.71</td><td>2.30 / 2.31 / 2.52</td><td>3.04 / 2.98 / 2.99</td><td>2.84 / 2.86 / 3.16</td><td>1.67 / 1.72 / 1.80</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">noise cap 0.3</td><td>3.59 / 3.97 / 3.71</td><td>2.65 / 2.86 / 2.67</td><td>3.87 / 3.63 / 3.69</td><td>2.48 / 2.80 / 2.52</td><td>2.52 / 2.56 / 2.55</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">mel term 3</td><td>3.28 / 4.04 / 3.99</td><td>2.43 / 2.91 / 2.76</td><td>3.24 / 3.82 / 3.71</td><td>2.25 / 3.02 / 2.72</td><td>2.38 / 2.71 / 2.65</td></tr>
+<tr><td class="l"></td><td class="l">steady-note student (M2)</td><td class="l"></td><td>11.35 / 11.94 / 11.60</td><td>14.85 / 14.69 / 17.80</td><td>13.83 / 14.16 / 15.73</td><td>15.27 / 15.57 / 21.67</td><td>1.92 / 2.52 / 1.71</td></tr>
+<tr class="sep"><td class="l">Paris</td><td class="l"><i>k</i> to the decoder</td><td class="l">none</td><td>1.07 / 1.12 / 1.23</td><td>1.26 / 1.15 / 1.21</td><td>1.22 / 1.11 / 1.14</td><td></td><td>0.37 / 0.30 / 0.27</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> in the mask only</td><td class="l">none</td><td>0.87 / 0.96 / 1.08</td><td>1.03 / 1.02 / 1.13</td><td>1.16 / 1.13 / 1.22</td><td></td><td>0.28 / 0.35 / 0.29</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> and the string</td><td class="l">none</td><td>1.32 / 1.07 / 1.18</td><td>1.34 / 1.29 / 1.22</td><td>1.29 / 1.30 / 1.50</td><td></td><td>0.29 / 0.34 / 0.25</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 0.9</td><td>0.83 / 0.89 / 0.79</td><td>0.97 / 0.97 / 1.04</td><td>0.83 / 0.85 / 0.97</td><td></td><td>0.19 / 0.21 / 0.28</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level excess 0.3</td><td>1.38 / 1.08 / 0.90</td><td>1.58 / 1.19 / 1.22</td><td>1.18 / 1.08 / 1.00</td><td></td><td>0.23 / 0.31 / 0.27</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">noise cap 0.3</td><td>1.06 / 1.16 / 1.07</td><td>1.16 / 1.21 / 1.13</td><td>1.15 / 1.17 / 1.11</td><td></td><td>0.30 / 0.28 / 0.34</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">mel term 3</td><td>1.33 / 0.93 / 1.21</td><td>1.12 / 1.16 / 1.25</td><td>1.23 / 1.25 / 1.60</td><td></td><td>0.34 / 0.31 / 0.36</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> and the string</td><td class="l">level matching 0.9</td><td>0.65 / 0.70 / 0.78</td><td>0.92 / 0.99 / 1.11</td><td>0.93 / 0.93 / 0.98</td><td></td><td>0.23 / 0.20 / 0.25</td></tr>
+<tr><td class="l"></td><td class="l">steady-note student (M2)</td><td class="l"></td><td>5.18 / 4.82 / 2.82</td><td>17.85 / 24.21 / 19.42</td><td>19.12 / 20.08 / 20.14</td><td></td><td>0.86 / 0.84 / 0.85</td></tr>
+<tr class="sep"><td class="l">Berlin</td><td class="l"><i>k</i> to the decoder</td><td class="l">none</td><td>3.57 / 2.70 / 2.56</td><td>2.48 / 2.17 / 1.99</td><td>3.38 / 1.97 / 3.36</td><td>5.28 / 4.64 / 4.69</td><td>1.42 / 1.57 / 4.95</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> in the mask only</td><td class="l">none</td><td>2.71 / 2.20 / 1.86</td><td>2.66 / 2.39 / 2.40</td><td>5.03 / 2.86 / 2.70</td><td>5.10 / 5.96 / 5.01</td><td>7.87 / 1.84 / 1.50</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 0.9</td><td>2.02 / 1.71 / 2.38</td><td>1.54 / 2.08 / 2.16</td><td>1.58 / 2.05 / 2.87</td><td>3.74 / 4.10 / 4.73</td><td>1.07 / 1.01 / 1.07</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level excess 0.3</td><td>3.89 / 2.59 / 4.02</td><td>2.12 / 1.94 / 2.38</td><td>3.67 / 2.19 / 2.85</td><td>3.86 / 4.55 / 5.12</td><td>10.00 / 1.21 / 3.37</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">noise cap 0.3</td><td>2.61 / 3.09 / 3.18</td><td>2.09 / 2.64 / 2.75</td><td>2.25 / 2.58 / 3.16</td><td>4.85 / 5.40 / 5.22</td><td>1.50 / 1.69 / 1.08</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">mel term 3</td><td>3.31 / 2.61 / 2.83</td><td>2.56 / 2.62 / 2.21</td><td>4.81 / 2.47 / 2.70</td><td>5.33 / 5.99 / 5.13</td><td>13.38 / 1.62 / 1.06</td></tr>
+<tr><td class="l"></td><td class="l">steady-note student (M2)</td><td class="l"></td><td>9.30 / 10.58 / 7.98</td><td>24.26 / 24.03 / 24.26</td><td>14.86 / 14.86 / 14.86</td><td>24.46 / 21.89 / 30.93</td><td>2.00 / 2.26 / 1.95</td></tr>
+</table></div>
+</details></li>
+<li><b>Brightness response.</b> On the synthetic set &rho; is &minus;1.00 in every run between the 10th and the 90th
+percentile of &alpha;. It weakens as the training set gets smaller, with &minus;0.86 to &minus;1.00 on Paris, and on Berlin &minus;0.83 to &minus;0.98 when <i>k</i> is an
+input of the decoder and &minus;0.50 to &minus;0.76 with <i>k</i> in the mask only.
+<details class="data">
+<summary>Median &rho; between &alpha; and the spectral centroid, one value per run</summary>
+<div class="scroll"><table class="data">
+<tr><th class="l">Training set</th><th class="l">Form</th><th class="l">Loss change</th><th>10th to 90th percentile</th><th>5th to 95th percentile</th><th>1st to 99th percentile</th><th>Minimum to maximum</th></tr>
+<tr><td class="l">synthetic</td><td class="l" colspan="2">range of &alpha;</td><td>[&minus;0.06, 1.32]</td><td>[&minus;0.21, 1.54]</td><td>[&minus;0.44, 2.10]</td><td>[&minus;1.00, 6.00]</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">none</td><td>&minus;1.00 / &minus;1.00 / &minus;1.00</td><td>&minus;1.00 / &minus;1.00 / &minus;1.00</td><td>&minus;0.98 / &minus;0.98 / &minus;0.98</td><td>&minus;0.98 / &minus;0.57 / &minus;0.52</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> in the mask only</td><td class="l">none</td><td>&minus;1.00 / &minus;1.00 / &minus;1.00</td><td>&minus;1.00 / &minus;0.98 / &minus;1.00</td><td>&minus;1.00 / &minus;0.95 / &minus;0.98</td><td>&minus;0.52 / &minus;0.76 / &minus;0.74</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> and the string</td><td class="l">none</td><td>&minus;1.00 / &minus;1.00 / &minus;1.00</td><td>&minus;1.00 / &minus;0.98 / &minus;0.98</td><td>&minus;1.00 / &minus;0.93 / &minus;0.93</td><td>&minus;0.98 / &minus;0.98 / &minus;0.74</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 0.9</td><td>&minus;1.00 / &minus;1.00 / &minus;1.00</td><td>&minus;1.00 / &minus;1.00 / &minus;1.00</td><td>&minus;0.98 / &minus;1.00 / &minus;0.98</td><td>&minus;0.98 / &minus;0.95 / &minus;0.90</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 2</td><td>&minus;1.00</td><td>&minus;1.00</td><td>&minus;1.00</td><td>&minus;0.98</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 4</td><td>&minus;1.00</td><td>&minus;1.00</td><td>&minus;1.00</td><td>&minus;0.67</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level excess 0.3</td><td>&minus;1.00 / &minus;1.00 / &minus;1.00</td><td>&minus;1.00 / &minus;0.98 / &minus;1.00</td><td>&minus;0.98 / &minus;0.98 / &minus;1.00</td><td>&minus;0.88 / &minus;0.98 / &minus;0.88</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">noise cap 0.3</td><td>&minus;1.00 / &minus;1.00 / &minus;1.00</td><td>&minus;1.00 / &minus;1.00 / &minus;0.98</td><td>&minus;0.98 / &minus;0.98 / &minus;0.98</td><td>&minus;0.74 / &minus;0.74 / &minus;0.57</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">mel term 3</td><td>&minus;1.00 / &minus;1.00 / &minus;1.00</td><td>&minus;1.00 / &minus;1.00 / &minus;1.00</td><td>&minus;1.00 / &minus;0.98 / &minus;0.95</td><td>&minus;0.88 / &minus;0.57 / &minus;0.52</td></tr>
+<tr class="sep"><td class="l">Paris</td><td class="l" colspan="2">range of &alpha;</td><td>[&minus;0.29, 2.29]</td><td>[&minus;0.57, 2.91]</td><td>[&minus;0.96, 4.70]</td><td>[&minus;1.00, 6.00]</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">none</td><td>&minus;0.86 / &minus;1.00 / &minus;0.98</td><td>&minus;0.69 / &minus;0.98 / &minus;0.86</td><td>&minus;0.43 / &minus;0.79 / &minus;0.60</td><td>&minus;0.26 / &minus;0.74 / &minus;0.55</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> in the mask only</td><td class="l">none</td><td>&minus;0.98 / &minus;1.00 / &minus;1.00</td><td>&minus;0.86 / &minus;1.00 / &minus;0.95</td><td>&minus;0.60 / &minus;0.90 / &minus;0.74</td><td>&minus;0.52 / &minus;0.76 / &minus;0.52</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> and the string</td><td class="l">none</td><td>&minus;1.00 / &minus;1.00 / &minus;1.00</td><td>&minus;0.98 / &minus;0.98 / &minus;0.98</td><td>&minus;0.90 / &minus;0.93 / &minus;0.76</td><td>&minus;0.83 / &minus;0.98 / &minus;0.55</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 0.9</td><td>&minus;0.98 / &minus;1.00 / &minus;1.00</td><td>&minus;0.90 / &minus;1.00 / &minus;0.98</td><td>&minus;0.76 / &minus;0.90 / &minus;0.98</td><td>&minus;0.52 / &minus;0.76 / &minus;0.98</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level excess 0.3</td><td>&minus;1.00 / &minus;1.00 / &minus;1.00</td><td>&minus;1.00 / &minus;1.00 / &minus;0.98</td><td>&minus;1.00 / &minus;1.00 / &minus;0.76</td><td>&minus;1.00 / &minus;1.00 / &minus;0.60</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">noise cap 0.3</td><td>&minus;1.00 / &minus;1.00 / &minus;1.00</td><td>&minus;0.98 / &minus;1.00 / &minus;0.98</td><td>&minus;0.79 / &minus;0.98 / &minus;0.62</td><td>&minus;0.64 / &minus;0.90 / &minus;0.55</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">mel term 3</td><td>&minus;1.00 / &minus;0.98 / &minus;1.00</td><td>&minus;0.98 / &minus;0.83 / &minus;0.98</td><td>&minus;0.76 / &minus;0.55 / &minus;0.98</td><td>&minus;0.55 / &minus;0.52 / &minus;0.98</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> and the string</td><td class="l">level matching 0.9</td><td>&minus;0.98 / &minus;1.00 / &minus;0.98</td><td>&minus;0.90 / &minus;0.98 / &minus;0.95</td><td>&minus;0.79 / &minus;0.90 / &minus;0.79</td><td>&minus;0.79 / &minus;0.83 / &minus;0.55</td></tr>
+<tr class="sep"><td class="l">Berlin</td><td class="l" colspan="2">range of &alpha;</td><td>[0.29, 1.87]</td><td>[0.11, 2.12]</td><td>[&minus;0.38, 2.77]</td><td>[&minus;1.00, 4.39]</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">none</td><td>&minus;0.93 / &minus;0.98 / &minus;0.90</td><td>&minus;0.90 / &minus;0.93 / &minus;0.74</td><td>&minus;0.81 / &minus;0.88 / &minus;0.69</td><td>&minus;0.93 / &minus;0.98 / &minus;0.79</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> in the mask only</td><td class="l">none</td><td>&minus;0.50 / &minus;0.62 / &minus;0.76</td><td>&minus;0.60 / &minus;0.60 / &minus;0.74</td><td>&minus;0.83 / &minus;0.76 / &minus;0.90</td><td>&minus;0.93 / &minus;0.93 / &minus;0.98</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 0.9</td><td>&minus;0.98 / &minus;0.98 / &minus;0.98</td><td>&minus;0.98 / &minus;0.95 / &minus;0.98</td><td>&minus;0.93 / &minus;0.93 / &minus;0.98</td><td>&minus;0.98 / &minus;0.98 / &minus;0.98</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level excess 0.3</td><td>&minus;0.83 / &minus;0.88 / &minus;0.90</td><td>&minus;0.79 / &minus;0.88 / &minus;0.88</td><td>&minus;0.83 / &minus;0.90 / &minus;0.90</td><td>&minus;0.93 / &minus;0.95 / &minus;0.93</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">noise cap 0.3</td><td>&minus;0.88 / &minus;0.98 / &minus;0.98</td><td>&minus;0.69 / &minus;0.98 / &minus;0.93</td><td>&minus;0.69 / &minus;0.98 / &minus;0.93</td><td>&minus;0.83 / &minus;0.95 / &minus;0.93</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">mel term 3</td><td>&minus;0.95 / &minus;0.90 / &minus;0.93</td><td>&minus;0.93 / &minus;0.83 / &minus;0.83</td><td>&minus;0.90 / &minus;0.69 / &minus;0.90</td><td>&minus;0.76 / &minus;0.50 / &minus;0.95</td></tr>
+</table></div>
+</details></li>
+<li><b>Bow-position response.</b> Every model is within 1.7 dB of the mask alone, which gives
+21.6, 14.6, 10.7 and 8.1 dB for <i>k</i> = 2 to 5.
+<details class="data">
+<summary>Added depth of harmonic <i>k</i> against <i>k</i> = 0, in dB, one value per run</summary>
+<div class="scroll"><table class="data">
+<tr><th class="l">Training set</th><th class="l">Form</th><th class="l">Loss change</th><th><i>k</i> = 2</th><th><i>k</i> = 3</th><th><i>k</i> = 4</th><th><i>k</i> = 5</th></tr>
+<tr><td class="l">synthetic</td><td class="l"><i>k</i> to the decoder</td><td class="l">none</td><td>21.6 / 21.5 / 21.8</td><td>14.6 / 14.4 / 14.5</td><td>10.0 / 9.9 / 10.1</td><td>8.7 / 8.5 / 8.6</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> in the mask only</td><td class="l">none</td><td>21.6 / 21.6 / 21.6</td><td>14.6 / 14.6 / 14.6</td><td>10.7 / 10.7 / 10.7</td><td>8.1 / 8.1 / 8.1</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> and the string</td><td class="l">none</td><td>21.7 / 21.4 / 21.4</td><td>14.7 / 14.6 / 14.5</td><td>10.0 / 10.1 / 10.2</td><td>8.6 / 8.4 / 8.7</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 0.9</td><td>22.0 / 21.5 / 21.7</td><td>14.3 / 14.6 / 14.5</td><td>9.9 / 10.4 / 10.0</td><td>8.5 / 8.1 / 8.5</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 2</td><td>21.1</td><td>14.7</td><td>10.5</td><td>8.1</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 4</td><td>21.4</td><td>14.6</td><td>10.6</td><td>8.0</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level excess 0.3</td><td>21.7 / 21.6 / 21.6</td><td>14.7 / 14.7 / 14.6</td><td>10.2 / 9.8 / 10.1</td><td>8.3 / 8.8 / 8.6</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">noise cap 0.3</td><td>21.3 / 21.8 / 21.3</td><td>14.5 / 14.7 / 14.6</td><td>9.7 / 10.1 / 9.8</td><td>8.7 / 8.6 / 8.4</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">mel term 3</td><td>21.3 / 21.7 / 21.5</td><td>14.4 / 14.5 / 14.5</td><td>9.9 / 9.7 / 9.9</td><td>8.6 / 8.6 / 8.6</td></tr>
+<tr class="sep"><td class="l">Paris</td><td class="l"><i>k</i> to the decoder</td><td class="l">none</td><td>21.6 / 21.1 / 21.3</td><td>14.3 / 14.0 / 14.2</td><td>10.6 / 10.6 / 10.8</td><td>7.8 / 7.7 / 7.9</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> in the mask only</td><td class="l">none</td><td>21.6 / 21.6 / 21.6</td><td>14.6 / 14.6 / 14.6</td><td>10.7 / 10.7 / 10.7</td><td>8.1 / 8.1 / 8.1</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> and the string</td><td class="l">none</td><td>21.2 / 21.2 / 20.8</td><td>14.4 / 14.5 / 14.6</td><td>10.7 / 10.8 / 10.5</td><td>8.2 / 8.0 / 7.8</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 0.9</td><td>21.0 / 20.7 / 20.8</td><td>14.4 / 14.6 / 14.2</td><td>10.7 / 10.7 / 10.9</td><td>8.1 / 8.2 / 8.0</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level excess 0.3</td><td>21.1 / 21.2 / 21.3</td><td>14.6 / 14.8 / 14.4</td><td>10.8 / 10.8 / 10.6</td><td>7.9 / 8.0 / 8.3</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">noise cap 0.3</td><td>21.4 / 21.2 / 21.2</td><td>14.4 / 14.4 / 14.2</td><td>10.8 / 10.8 / 10.6</td><td>8.3 / 7.9 / 8.0</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">mel term 3</td><td>21.2 / 20.9 / 21.0</td><td>13.9 / 14.0 / 14.2</td><td>11.0 / 10.9 / 10.7</td><td>8.1 / 8.1 / 8.1</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> and the string</td><td class="l">level matching 0.9</td><td>19.9 / 20.8 / 21.1</td><td>14.3 / 14.5 / 14.4</td><td>10.7 / 10.7 / 10.7</td><td>7.8 / 8.0 / 8.0</td></tr>
+<tr class="sep"><td class="l">Berlin</td><td class="l"><i>k</i> to the decoder</td><td class="l">none</td><td>21.3 / 21.7 / 20.9</td><td>14.6 / 14.3 / 14.4</td><td>10.2 / 10.3 / 10.4</td><td>8.0 / 8.1 / 8.2</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> in the mask only</td><td class="l">none</td><td>21.6 / 21.6 / 21.6</td><td>14.6 / 14.6 / 14.6</td><td>10.7 / 10.7 / 10.7</td><td>8.1 / 8.1 / 8.1</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level matching 0.9</td><td>21.7 / 20.7 / 21.6</td><td>14.3 / 14.3 / 14.5</td><td>10.5 / 10.5 / 10.2</td><td>8.0 / 8.2 / 8.4</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">level excess 0.3</td><td>21.3 / 21.3 / 21.7</td><td>14.1 / 14.4 / 14.3</td><td>10.4 / 10.2 / 10.1</td><td>8.4 / 8.2 / 8.3</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">noise cap 0.3</td><td>21.3 / 20.8 / 21.0</td><td>14.7 / 14.1 / 14.3</td><td>10.3 / 10.5 / 10.3</td><td>8.1 / 8.3 / 8.2</td></tr>
+<tr><td class="l"></td><td class="l"><i>k</i> to the decoder</td><td class="l">mel term 3</td><td>21.4 / 20.7 / 21.2</td><td>14.8 / 14.0 / 14.4</td><td>9.7 / 10.1 / 10.1</td><td>8.5 / 8.3 / 8.5</td></tr>
+<tr class="sep"><td class="l">bow-position mask only</td><td class="l"></td><td class="l"></td><td>21.6</td><td>14.6</td><td>10.7</td><td>8.1</td></tr>
+</table></div>
+</details></li>
+</ul>
+
+</body>
+</html>

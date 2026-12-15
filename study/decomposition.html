@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDSP-Violin played from notes: decomposition of the sound</title>
+<style>
+  :root { --ddsp: #9a3412; --ddsp-bg: #ffedd5; --ours: #1e40af; --ours-bg: #dbeafe; --curves: #065f46; --curves-bg: #d1fae5; --oursz: #6d28d9; --oursz-bg: #ede9fe;
+          --rec: #374151; --rec-bg: #f3f4f6; --line: #e5e7eb; --line2: #cbd5e1; --muted: #6b7280;
+          --train: #475569; --train-bg: #f1f5f9; --test: #6d28d9; --test-bg: #ede9fe; --strong: #94a3b8; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         max-width: 1120px; margin: 2em auto; padding: 0 1em; color: #1f2937; line-height: 1.5; }
+  h1 { margin-bottom: 0.1em; }  h1 + p { color: var(--muted); margin-top: 0; }
+  h2 { margin-top: 2.2em; border-bottom: 1px solid var(--line2); padding-bottom: 0.2em; font-size: 1.35em; }
+  h3 { margin-top: 2em; font-size: 1.15em; }  h4 { margin: 1.4em 0 0.2em; font-size: 1em; color: #374151; }
+  table { border-collapse: collapse; width: 100%; margin: 0.6em 0 1.4em; font-size: 0.95em; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; }
+  th { font-weight: 600; background: #f8fafc; }
+  th:first-child, td:first-child { text-align: left; white-space: nowrap; }
+  td.m { font-weight: 600; border-left: 4px solid var(--line2); white-space: normal !important; min-width: 275px; }
+  tr.ddsp td.m { color: var(--ddsp); background: var(--ddsp-bg); border-left-color: var(--ddsp); }
+  tr.ddsp2 td.m { color: var(--ddsp); background: #fff7ed; border-left-color: #fdba74; }
+  tr.ours td.m { color: var(--ours); background: var(--ours-bg); border-left-color: var(--ours); }
+  tr.ours2 td.m { color: var(--ours); background: #eff6ff; border-left-color: #93c5fd; }
+  tr.oursz td.m { color: var(--oursz); background: var(--oursz-bg); border-left-color: var(--oursz); }
+  tr.oursz2 td.m { color: var(--oursz); background: #f5f3ff; border-left-color: #c4b5fd; }
+  tr.curves td.m { color: var(--curves); background: var(--curves-bg); border-left-color: var(--curves); }
+  tr.curves2 td.m { color: var(--curves); background: #ecfdf5; border-left-color: #6ee7b7; }
+  tr.var td.m { color: var(--curves); background: #f7fef9; border-left: 4px dashed #6ee7b7; font-weight: 500; }
+  tr.rec td.m { color: var(--rec); background: var(--rec-bg); border-left-color: var(--line2); }
+  .legend span { display: inline-block; padding: 1px 8px; margin: 2px 12px 2px 0; border-left: 4px solid; font-weight: 600; }
+  .legend .ddsp { color: var(--ddsp); background: var(--ddsp-bg); border-color: var(--ddsp); }
+  .legend .ours { color: var(--ours); background: var(--ours-bg); border-color: var(--ours); }
+  .legend .curves { color: var(--curves); background: var(--curves-bg); border-color: var(--curves); }
+  .legend .var { color: var(--curves); background: #f7fef9; border-left-style: dashed; border-color: #6ee7b7; font-weight: 500; }
+  th.ex { text-align: center; }
+  td.sep, th.sep { border-left: 1px solid var(--line2); }
+  tr.loss td { background: #f8fafc; color: #374151; font-variant-numeric: tabular-nums; }
+  table.info th, table.info td { text-align: left; }  table.info td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .player { display: inline-flex; align-items: center; gap: 6px; }
+  .player button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line2); background: #fff; color: #1f2937;
+                   font-size: 11px; line-height: 1; cursor: pointer; padding: 0; }
+  .player button:hover { background: #f1f5f9; }
+  .player input[type=range] { width: 84px; margin: 0; accent-color: #475569; }
+  .player .t { font-size: 0.78em; color: var(--muted); width: 2.6em; text-align: right; font-variant-numeric: tabular-nums; }
+  a { color: #1d4ed8; }
+  .muted { color: var(--muted); font-size: 0.95em; }
+  .badge { display: inline-block; font-size: 0.72em; font-weight: 600; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 4px;
+           margin-left: 8px; vertical-align: middle; }
+  .badge.train { background: var(--train-bg); color: var(--train); }  .badge.test { background: var(--test-bg); color: var(--test); }
+  .badge.kind { background: #f3f4f6; color: #374151; margin-left: 4px; }
+  .model { border-left: 4px solid var(--line2); padding: 0.1em 1em; margin: 1em 0; }
+  .model.ddsp { border-color: var(--ddsp); }  .model.ours { border-color: var(--ours); }
+  details { margin: 0.4em 0 0.8em; }  summary { cursor: pointer; color: #1d4ed8; }
+  details img { max-width: 100%; margin-top: 0.6em; border: 1px solid var(--line); }
+  ul { margin-top: 0.3em; }  li { margin: 0.15em 0; }
+  details.part { margin-top: 1.1em; padding: 0.5em 0 0.2em; border-top: 4px solid var(--band); }
+  details.part > summary { font-size: 1.2em; font-weight: 600; color: var(--band); }
+  details.part[open] > summary { margin-bottom: 0.6em; }
+  .p0 { --band: #94a3b8; }  .p1 { --band: #475569; }  .p2 { --band: #0f766e; }  .p3 { --band: #6d28d9; }  .p4 { --band: #be123c; }
+  p.lead { color: #374151; margin: 0.2em 0 0.8em; }
+  td.set { text-align: left; white-space: nowrap; color: #374151; font-size: 0.92em; }
+  .exname { font-size: 0.76em; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+  table.listen td.m { min-width: 215px; vertical-align: top; padding-top: 10px; }
+  table.grid { border: 1px solid var(--strong); }
+  table.grid thead th { border-bottom: 2px solid var(--strong); }
+  table.grid thead tr.over th { border-bottom: 1px solid var(--line); color: #334155; }
+  table.grid th.g, table.grid td.g { border-left: 2px solid var(--line2); }
+  table.grid td.set { border-left: 1px solid var(--line); }
+  table.grid tr.last td, table.grid td.m[rowspan] { border-bottom: 2px solid var(--strong); }
+  table.grid tr.group td { background: #f1f5f9; color: #334155; font-weight: 700; font-size: 0.8em; letter-spacing: 0.05em;
+                           text-transform: uppercase; padding: 7px 8px; border-top: 2px solid var(--strong); border-bottom: 2px solid var(--strong); }
+  table.grid td.n { font-variant-numeric: tabular-nums; }
+  img.diagram { max-width: 100%; border: 1px solid var(--line); }
+  p.nav a { display: inline-block; margin: 0 1.2em 0.2em 0; font-size: 0.95em; }
+  table.info td:first-child { color: #374151; font-weight: 600; }  table.info tr.group td { font-weight: 400; }
+  p.result { margin: 0.6em 0 1em; }
+  details.part h3 { margin-top: 1.2em; }
+  p.q { margin-top: 0.2em; font-style: italic; color: #374151; }
+  p.note, ul.note { color: var(--muted); font-size: 0.95em; }
+  p.result, ul.result { border-left: 4px solid var(--band); padding-left: 0.8em; }
+  ul.result { list-style: none; margin-left: 0; padding-left: 0.8em; }
+  ul.changes > li { font-weight: 600; margin-top: 0.4em; }  ul.changes ul { font-weight: 400; margin: 0.1em 0 0.2em; }
+  details.chart { margin: -0.8em 0 1.6em; }  details.chart summary { font-size: 0.9em; }
+  .legend-lines span { display: inline-block; margin: 2px 14px 0 0; font-size: 0.85em; font-weight: 600; }
+  tr.group td { background: #fff; color: var(--muted); font-size: 0.85em; text-align: left; padding: 12px 8px 2px; border-bottom: 1px solid var(--line2); }
+  table { border-top: 2px solid var(--line2); }
+
+  body { max-width: 980px; }
+  .aims, .steps { padding-left: 1.3em; }  .aims li, .steps li { margin: 0.3em 0; }
+  figure.arch { margin: 1.2em 0 1.4em; }  figure.arch figcaption { color: var(--muted); font-size: 0.92em; margin-top: 0.4em; }
+  details.formulas { margin: 0.2em 0 1em; }  details.formulas td { padding: 9px 8px; }
+  details.formulas td:nth-child(2) { white-space: nowrap; }
+  details.data { margin: 0.3em 0 0.9em; }  .scroll { overflow-x: auto; }
+  table.data { font-size: 0.86em; }  table.data td, table.data th { white-space: nowrap; padding: 5px 7px; }
+  table.data td.l, table.data th.l { text-align: left; }  table.data td:not(.l), table.data th:not(.l) { text-align: center; }
+  table.data tr.sep td { border-top: 2px solid var(--line2); }
+  table.names { width: auto; font-size: 0.92em; }  table.names td { text-align: left; vertical-align: top; padding: 2px 14px 2px 8px; border-bottom: none; }
+  table.names td.f { font-weight: 600; }  table.names td.k { white-space: nowrap; }  table.names tr.first td { border-top: 1px solid var(--line2); padding-top: 5px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+
+  body { max-width: 1320px; }
+  h2 { margin-top: 2.6em; }  h3 { margin-top: 1.8em; }
+  table.clips { font-size: 0.86em; width: auto; }
+  table.clips td, table.clips th { padding: 3px 6px; text-align: left; white-space: nowrap; }
+  table.clips th { white-space: normal; vertical-align: bottom; max-width: 140px; }
+  table.clips th.over { max-width: none; text-align: center; border-bottom: 1px solid var(--line2); }
+  table.clips td:first-child { white-space: normal; min-width: 190px; max-width: 330px; }
+  table.clips .player input[type=range] { width: 64px; }
+  table.clips.wide .player input[type=range] { width: 44px; }
+</style>
+</head>
+<body>
+<h1>DDSP-Violin played from notes: decomposition of the sound</h1>
+
+<p>Each recording is decomposed with Spectral Modelling Synthesis (SMS) into its harmonics and its noise. Each of the two is
+then replaced by the same part from the DDSP-Violin synthesiser, to find which part makes a model sound synthetic.</p>
+<p>Every clip is named by its parts. A recorded part is extracted from the recording, and a synthesised part comes from the
+synthesiser.</p>
+<p>The clips are five excerpts of solo violin, two from Garner's recording of Partita 1 and three from MOSA by the players
+ev03 and yv02.</p>
+
+<h2 id="recording">The recording</h2>
+
+<h3 id="parts">1. Its parts</h3>
+<p>SMS extracts three parts from the recording, at the measured pitch f&#8320;:</p>
+<ul class="steps">
+<li><b>Recorded harmonics.</b> One sinusoid per harmonic, at the spectral peak near each multiple of f&#8320;. Its amplitude,
+frequency and phase are extracted every 4 ms.</li>
+<li><b>Other peaks.</b> The spectral peaks that are left once the recorded harmonics are subtracted. They are mostly
+earlier notes still sounding.</li>
+<li><b>Recorded noise.</b> The recording minus the recorded harmonics and the other peaks.</li>
+</ul>
+<div class="scroll"><table class="clips">
+<tr><th>Excerpt</th><th>Recording</th><th>Recorded harmonics</th><th>Recorded harmonics + other peaks</th><th>Recorded noise</th></tr>
+<tr><td>Garner, Partita 1, Double (II), training set</td><td><div class="player" data-src="audio/decomposition/garner_training_slow/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_training_slow/multiples.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_training_slow/all_peaks.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_training_slow/noise_component.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr><td>Garner, Partita 1, Allemanda, test set</td><td><div class="player" data-src="audio/decomposition/garner_test_slow/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_test_slow/multiples.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_test_slow/all_peaks.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_test_slow/noise_component.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr><td>ev03, Debussy de1, take 2, training set</td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/multiples.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/all_peaks.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/noise_component.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr><td>ev03, Debussy de2, take 2, test set</td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/multiples.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/all_peaks.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/noise_component.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr><td>yv02, Debussy de2, take 3, test set</td><td><div class="player" data-src="audio/decomposition/full_test_slow/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/full_test_slow/multiples.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/full_test_slow/all_peaks.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/full_test_slow/noise_component.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+</table></div>
+
+<h3 id="synthesis">2. Each part synthesised</h3>
+<p>The synthesiser produces the same two parts from parameters computed every 4 ms on the recorded parts. No network
+predicts them:</p>
+<ul class="steps">
+<li><b>Synthesised harmonics.</b> The harmonic oscillators, one per harmonic at the exact multiple of f&#8320;, each with the
+amplitude of its recorded harmonic. The frequency and the phase of the recorded harmonic are not used.</li>
+<li><b>Synthesised noise.</b> The filtered noise, in 65 bands, each band with the power of the recorded noise in it.</li>
+</ul>
+<p>The clips are the four sums of recorded or synthesised harmonics with recorded or synthesised noise.</p>
+<div class="scroll"><table class="clips">
+<tr><th>Excerpt</th><th>Recording</th><th>Recorded harmonics + recorded noise</th><th>Synthesised harmonics + recorded noise</th><th>Recorded harmonics + synthesised noise</th><th>Synthesised harmonics + synthesised noise</th></tr>
+<tr><td>Garner, Partita 1, Double (II), training set</td><td><div class="player" data-src="audio/decomposition/garner_training_slow/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_training_slow/multiples_plus_noise.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_training_slow/harmonic_synth_plus_noise_component.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_training_slow/multiples_plus_noise_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_training_slow/synth_sum.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr><td>Garner, Partita 1, Allemanda, test set</td><td><div class="player" data-src="audio/decomposition/garner_test_slow/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_test_slow/multiples_plus_noise.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_test_slow/harmonic_synth_plus_noise_component.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_test_slow/multiples_plus_noise_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_test_slow/synth_sum.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr><td>ev03, Debussy de1, take 2, training set</td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/multiples_plus_noise.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/harmonic_synth_plus_noise_component.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/multiples_plus_noise_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/synth_sum.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr><td>ev03, Debussy de2, take 2, test set</td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/multiples_plus_noise.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/harmonic_synth_plus_noise_component.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/multiples_plus_noise_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/synth_sum.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr><td>yv02, Debussy de2, take 3, test set</td><td><div class="player" data-src="audio/decomposition/full_test_slow/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/full_test_slow/multiples_plus_noise.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/full_test_slow/harmonic_synth_plus_noise_component.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/full_test_slow/multiples_plus_noise_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/full_test_slow/synth_sum.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+</table></div>
+
+<h3 id="harmonics">3. The harmonics</h3>
+<p>The synthesised harmonics are at exact multiples of f&#8320;. In the last clip each oscillator is at the frequency of its
+recorded harmonic instead, averaged over 50 ms. The phase of the recorded harmonic is still not used.</p>
+<div class="scroll"><table class="clips">
+<tr><th>Excerpt</th><th>Recording</th><th>Recorded harmonics</th><th>Synthesised harmonics</th><th>Synthesised harmonics at the recorded frequencies</th></tr>
+<tr><td>Garner, Partita 1, Double (II), training set</td><td><div class="player" data-src="audio/decomposition/garner_training_slow/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_training_slow/multiples.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_training_slow/harmonic_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_training_slow/harmonic_synth_at_measured_frequencies.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr><td>Garner, Partita 1, Allemanda, test set</td><td><div class="player" data-src="audio/decomposition/garner_test_slow/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_test_slow/multiples.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_test_slow/harmonic_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_test_slow/harmonic_synth_at_measured_frequencies.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr><td>ev03, Debussy de1, take 2, training set</td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/multiples.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/harmonic_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/harmonic_synth_at_measured_frequencies.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr><td>ev03, Debussy de2, take 2, test set</td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/multiples.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/harmonic_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/harmonic_synth_at_measured_frequencies.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr><td>yv02, Debussy de2, take 3, test set</td><td><div class="player" data-src="audio/decomposition/full_test_slow/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/full_test_slow/multiples.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/full_test_slow/harmonic_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/full_test_slow/harmonic_synth_at_measured_frequencies.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+</table></div>
+
+<h3 id="noise">4. The noise</h3>
+<p>The recorded noise and the synthesised noise are played alone, then summed with the recorded harmonics. In the sums
+the recorded noise is also altered in two ways:</p>
+<ul class="steps">
+<li><b>50 ms late.</b> It is delayed by 50 ms.</li>
+<li><b>Random phases.</b> The phases of its spectrum are sampled at random, in windows of 4 ms. Its power is kept to 4 ms
+in time and to 250 Hz in frequency.</li>
+</ul>
+<div class="scroll"><table class="clips">
+<tr><th rowspan="2">Excerpt</th><th class="over" colspan="2">Alone</th><th class="over" colspan="4">Recorded harmonics +</th></tr>
+<tr><th>Recorded noise</th><th>Synthesised noise</th><th>recorded noise</th><th>recorded noise 50 ms late</th><th>recorded noise with random phases</th><th>synthesised noise</th></tr>
+<tr><td>Garner, Partita 1, Double (II), training set</td><td><div class="player" data-src="audio/decomposition/garner_training_slow/noise_component.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_training_slow/noise_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_training_slow/multiples_plus_noise.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_training_slow/multiples_plus_noise_late.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_training_slow/multiples_plus_noise_random_phase_4ms.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_training_slow/multiples_plus_noise_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr><td>Garner, Partita 1, Allemanda, test set</td><td><div class="player" data-src="audio/decomposition/garner_test_slow/noise_component.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_test_slow/noise_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_test_slow/multiples_plus_noise.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_test_slow/multiples_plus_noise_late.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_test_slow/multiples_plus_noise_random_phase_4ms.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/garner_test_slow/multiples_plus_noise_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr><td>ev03, Debussy de1, take 2, training set</td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/noise_component.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/noise_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/multiples_plus_noise.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/multiples_plus_noise_late.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/multiples_plus_noise_random_phase_4ms.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/multiples_plus_noise_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr><td>ev03, Debussy de2, take 2, test set</td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/noise_component.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/noise_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/multiples_plus_noise.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/multiples_plus_noise_late.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/multiples_plus_noise_random_phase_4ms.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/multiples_plus_noise_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr><td>yv02, Debussy de2, take 3, test set</td><td><div class="player" data-src="audio/decomposition/full_test_slow/noise_component.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/full_test_slow/noise_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/full_test_slow/multiples_plus_noise.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/full_test_slow/multiples_plus_noise_late.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/full_test_slow/multiples_plus_noise_random_phase_4ms.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/full_test_slow/multiples_plus_noise_synth.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+</table></div>
+
+<h2 id="model">A trained model</h2>
+
+<h3 id="lowered">5. The noise of the base model lowered</h3>
+<p>The base model is MIDI-DV-split-curves-cmp-ev03-res12-minphase-room1. It is DDSP-Violin with a decoder that takes as input the pitch f&#8320;, the loudness and the
+brightness &alpha; measured on the recording. It is trained on the player ev03 for 50,000 steps, with a minimum-phase body
+filter, a reverberation of 1 s and harmonic corrections within &plusmn;12 dB.</p>
+<p>The noise of the model is the output of its filtered noise. The base model is synthesised with its noise as trained,
+lowered by 6, 12 and 18 dB, and removed. Its harmonics are the same in every clip.</p>
+<div class="scroll"><table class="clips">
+<tr><th>Excerpt</th><th>Recording</th><th>Base model</th><th>Base model, noise &minus;6 dB</th><th>Base model, noise &minus;12 dB</th><th>Base model, noise &minus;18 dB</th><th>Base model, noise removed</th></tr>
+<tr><td>ev03, Debussy de1, take 2, training set</td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/ladder_ev03_part4.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/ladder_ev03_part4_noise_m6.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/ladder_ev03_part4_noise_m12.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/ladder_ev03_part4_noise_m18.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_training_slow/ladder_ev03_part4_noise_off.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+<tr><td>ev03, Debussy de2, take 2, test set</td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/recording.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/ladder_ev03_part4.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/ladder_ev03_part4_noise_m6.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/ladder_ev03_part4_noise_m12.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/ladder_ev03_part4_noise_m18.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td><td><div class="player" data-src="audio/decomposition/ev03_test_slow/ladder_ev03_part4_noise_off.mp3"><button type="button" aria-label="play">▶</button><input type="range" min="0" max="1000" value="0" aria-label="position"><span class="t">0:00</span></div></td></tr>
+</table></div>
+
+
+
+<script>
+(function () {
+  const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const players = document.querySelectorAll('.player');
+  players.forEach(p => {
+    const btn = p.querySelector('button'), bar = p.querySelector('input'), t = p.querySelector('.t');
+    const a = new Audio(); a.preload = 'none'; a.src = p.dataset.src; p._a = a;
+    a.addEventListener('timeupdate', () => { if (a.duration) { bar.value = a.currentTime / a.duration * 1000; t.textContent = fmt(a.currentTime); } });
+    a.addEventListener('ended', () => { btn.textContent = '▶'; bar.value = 0; t.textContent = '0:00'; });
+    a.addEventListener('pause', () => { btn.textContent = '▶'; });
+    a.addEventListener('play', () => { btn.textContent = '❚❚'; players.forEach(o => { if (o !== p && !o._a.paused) o._a.pause(); }); });
+    btn.addEventListener('click', () => { a.paused ? a.play() : a.pause(); });
+    bar.addEventListener('input', () => { const go = () => { a.currentTime = bar.value / 1000 * a.duration; t.textContent = fmt(a.currentTime); };
+      if (a.duration) go(); else { a.addEventListener('loadedmetadata', go, { once: true }); a.load(); } });
+  });
+  const openTarget = () => { const el = location.hash && document.querySelector(location.hash);
+    if (el && el.tagName === 'DETAILS') { el.open = true; el.scrollIntoView(); } };
+  window.addEventListener('hashchange', openTarget); openTarget();
+})();
+</script>
+
+</body>
+</html>
