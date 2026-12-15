@@ -121,7 +121,7 @@
 <h2 id="names">1. Names of the models</h2>
 <p>The names follow the results page. These models also have settings that are not ablations there, with tokens of their own:</p>
 <table class="names">
-<tr class="first"><td class="k"><code>first</code></td><td>first trained version of stage 2. The level and the bow of each note are inputs, six values per note measured on the curves of the recording replace the five, the Expression Generator predicts a distribution, and the Synthesis Generator is the recurrent decoder of DDSP-Violin, which does not predict f&#8320; or &alpha;(t)</td></tr>
+<tr class="first"><td class="k"><code>first</code></td><td>first trained version of stage 2. The level and the bow of each note are inputs, six values per note measured on the curves of the recording replace the five, the Expression Generator predicts a distribution, and the Synthesis Generator is the recurrent decoder of DDSP-Violin, which does not predict f&#8320;(t) or &alpha;(t)</td></tr>
 <tr class="first"><td class="k"><code>player</code></td><td>as on the results page, with one reverberation for the two sites</td></tr>
 <tr class="first"><td class="k"><code>adv</code></td><td>adversarial loss added to a stage 1</td></tr>
 <tr class="first"><td class="k"><code>h60</code></td><td>60 harmonics instead of 40</td></tr>
@@ -166,7 +166,7 @@ of the default architecture.</p>
 </table>
 
 <h2 id="stage2">3. Stage 2</h2>
-<p>The sound played from the notes with the f&#8320;, the &alpha;(t) and the values per note of the recording.</p>
+<p>The sound played from the notes with the f&#8320;(t), the &alpha;(t) and the values per note of the recording.</p>
 <table class="listen grid res long">
 <thead>
 <tr><th>Model</th><th class="g">Spectral loss</th><th>Output parameter loss</th><th class="g">Training work</th><th>Test work de2<br>player ev03</th><th>Test work mo4<br>player ev04</th></tr>
@@ -191,11 +191,11 @@ of the default architecture.</p>
 </table>
 
 <h2 id="alone">4. Stage 2, from the notes alone</h2>
-<p>The three evaluations of section 5 of the study page. The predicted f&#8320; and &alpha;(t) are those of the curve model of
-the alternate version, for both architectures. The released code predicts its own f&#8320;.</p>
+<p>The three evaluations of section 5 of the study page. The predicted f&#8320;(t) and &alpha;(t) are those of the curve model of
+the alternate version, for both architectures. The released code predicts its own f&#8320;(t).</p>
 <table class="listen grid res long">
 <thead>
-<tr class="over"><th rowspan="2">Model</th><th class="g" colspan="2">Recorded f&#8320;, &alpha;(t) and values</th><th class="g" colspan="2">Predicted f&#8320; and &alpha;(t)</th><th class="g" colspan="2">Notes alone</th></tr>
+<tr class="over"><th rowspan="2">Model</th><th class="g" colspan="2">Recorded f&#8320;(t), &alpha;(t) and values</th><th class="g" colspan="2">Predicted f&#8320;(t) and &alpha;(t)</th><th class="g" colspan="2">Notes alone</th></tr>
 <tr><th class="g">Spectral loss</th><th>Output parameter loss</th><th class="g">Spectral loss</th><th>Output parameter loss</th><th class="g">Spectral loss</th><th>Output parameter loss</th></tr>
 </thead>
 <tbody>

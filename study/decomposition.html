@@ -191,8 +191,8 @@ in time and to 250 Hz in frequency.</li>
 <h2 id="model">A trained model</h2>
 
 <h3 id="lowered">5. The noise of the base model lowered</h3>
-<p>The base model is MIDI-DV-split-curves-cmp-ev03-res12-minphase-room1. It is DDSP-Violin with a decoder that takes as input the pitch f&#8320;, the loudness and the
-brightness &alpha; measured on the recording. It is trained on the player ev03 for 50,000 steps, with a minimum-phase body
+<p>The base model is MIDI-DV-split-curves-cmp-ev03-res12-minphase-room1. It is DDSP-Violin with a decoder that takes as input the pitch f&#8320;(t), the loudness <i>L</i>(t) and the
+brightness &alpha;(t) measured on the recording. It is trained on the player ev03 for 50,000 steps, with a minimum-phase body
 filter, a reverberation of 1 s and harmonic corrections within &plusmn;12 dB.</p>
 <p>The noise of the model is the output of its filtered noise. The base model is synthesised with its noise as trained,
 lowered by 6, 12 and 18 dB, and removed. Its harmonics are the same in every clip.</p>

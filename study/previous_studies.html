@@ -104,10 +104,10 @@
 <h1>DDSP-Violin played from notes: studies M1 to M5</h1>
 
 <p>Five studies that prepare a decoder to play DDSP-Violin from notes instead of from a recording. The decoder takes as input
-only the pitch f&#8320;, the loudness, the brightness &alpha; and the bow position &beta;.</p>
+only the pitch f&#8320;(t), the loudness <i>L</i>(t), the brightness &alpha;(t) and the bow position &beta;.</p>
 
 <h2 id="m1">M1. Time-varying physical model</h2>
-<p>In Papers 1 and 2 the bowing inputs of the physical model were constant within a note. M1 varies the pitch f&#8320;, the bow
+<p>In Papers 1 and 2 (EUSIPCO 2026 and AES 2026) the bowing inputs of the physical model were constant within a note. M1 varies the pitch f&#8320;, the bow
 force f<sub>b</sub>, the bow speed v<sub>b</sub> and the bow position x<sub>b</sub>, separately and together, to check that it stays stable and in
 tune.</p>
 <p>The tests are:</p>
@@ -147,7 +147,8 @@ order as a one-hot &beta;, training only the input layers of &beta;.</li>
 <li><b>Fidelity.</b> The spectral loss against the original audio over the 1,651 test samples, with DDSP-Violin as the
 reference.</li>
 <li><b>Brightness response.</b> The Spearman correlation &rho; between &alpha; and the spectral centroid, over eight values
-of &alpha; per sample. A larger &alpha; is darker, so &rho; = &minus;1 is ideal.</li>
+of &alpha; per sample. Here &alpha; has the sign of the code, the opposite of the AES paper, so a larger &alpha; is darker
+and &rho; = &minus;1 is ideal.</li>
 <li><b>Bow-position response.</b> How much farther each targeted harmonic falls below its neighbours when its node order is
 set instead of <i>k</i> = 0, in dB. The mask alone gives the expected depth.</li>
 </ul>
@@ -282,7 +283,7 @@ each note is checked with the gates of Paper 2.</p>
 <ul class="steps">
 <li><b>f&#8320; and <i>k</i>.</b> The values given to the physical model.</li>
 <li><b>Loudness.</b> Measured on the audio.</li>
-<li><b>&alpha;.</b> Fitted in each frame on the decay of the first ten harmonics, with the body response divided out.</li>
+<li><b>&alpha;(t).</b> Fitted in each frame on the decay of the first ten harmonics, with the body response divided out.</li>
 </ul>
 <p>The Paris notes and the Berlin recordings are prepared with the same four curves, measured on the recording. Three things
 differ:</p>
