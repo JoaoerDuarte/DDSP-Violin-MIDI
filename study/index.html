@@ -138,10 +138,9 @@ the noise \(\eta_b(t)\) in 65 bands.</li>
 <figcaption>Solid arrows play from notes, dashed arrows are used in training only. Filled blocks are networks, red blocks
 are losses.</figcaption></figure>
 <h3 id="midi-ddsp-training">Training</h3>
-<p>The dataset has recordings with their notes. Each note is one note event, labelled with its pitch, start and end, so a
-value per note belongs to one event and not to a pitch. The pitch f&#8320;(t) and the loudness \(L(t)\) are measured on
-each recording. The six values and the synthesis parameters are not in the dataset, so the first stage
-makes them and the second uses them.</p>
+<p>The dataset has recordings with their notes, each with its pitch, start and end. The pitch f&#8320;(t) and the loudness
+\(L(t)\) are measured on each recording. The six values and the synthesis parameters are not in the dataset: stage 1
+computes them and stage 2 uses them.</p>
 <p><b>Stage 1 trains DDSP Inference</b>, which turns a recording into synthesis parameters. As in the DDSP autoencoder, the
 synthesiser plays these parameters and a spectral loss compares the sound with the recording. DDSP Inference is then fixed, and
 the feature extraction computes the six values of each note from its parameters, with fixed formulas.</p>
@@ -159,8 +158,8 @@ the feature extraction computes the six values of each note from its parameters,
 <tr><td>Volume peak position</td><td>\(\displaystyle \frac{1}{T_n}\,\arg\max_{t}\, a'(t)\)</td>
 <td>Where the amplitude is highest, from 0 at the start of the note to 1 at its end.</td></tr>
 <tr><td>Vibrato</td><td>\(\displaystyle \max_{\nu}\, \mathcal{F}\{f_0(t)\}(\nu)\)</td>
-<td>The largest peak of the Fourier transform of the pitch over the note. It is kept when the vibrato rate is 3 to 9 Hz and the
-note is longer than 200 ms, and set to 0 otherwise.</td></tr>
+<td>The largest peak of the Fourier transform of the pitch over the note, if it lies at 3 to 9 Hz and the note is longer
+than 200 ms. Otherwise 0.</td></tr>
 <tr><td>Harmonic centroid \(\bar{k}\)</td><td>\(\displaystyle \bar{k} = \frac{1}{T_n}\sum_{t=1}^{T_n}\sum_{k=1}^{60} k\, h_k(t)\)</td>
 <td>The mean centroid of the 60 harmonic levels, in harmonic numbers.</td></tr>
 <tr><td>Attack noise</td><td>\(\displaystyle \frac{1}{N}\sum_{t=1}^{N}\sum_{b=1}^{65} \eta'_b(t)\)</td>
@@ -209,7 +208,7 @@ capture. It contains:</p>
 <ul class="steps">
 <li>19 hours of 15 violinists, 13 advanced students and 2 professionals, who each play 10 works two or three times.</li>
 <li>Two recording spaces, both motion capture laboratories. Five violinists were recorded at the University of Edinburgh and
-ten at National Yang Ming Chiao Tung University in Taiwan, with a Shure SM57 microphone at 44.1 kHz.</li>
+ten at National Yang Ming Chiao Tung University in Taiwan.</li>
 <li>The notes of each recording, aligned to the score automatically and corrected by hand.</li>
 <li>The marks written in the score, such as dynamics and articulation.</li>
 <li>The motion of the body, the violin and the bow, from optical markers at 120 frames per second.</li>
@@ -375,8 +374,7 @@ predict &alpha;(t), and the &alpha; of each note stays constant over the note.</
 <li><b>Corrections without slope.</b> The slope of the corrections over harmonics 2 to 10 is removed in each frame, so
 &alpha;(t) alone sets the brightness.</li>
 <li><b>Filters per player and per site.</b> The single body filter is replaced by one learnt for each of the 15 players, and
-the single reverberation by one learnt for each of the two sites where MOSA was recorded. The dataset gives the player and the
-site of each take.</li>
+the single reverberation by one learnt for each of the two sites where MOSA was recorded.</li>
 <li><b>Body filter and reverberation in stage 2.</b> Both are learnt again, instead of being copied from stage 1 and kept
 fixed.</li>
 </ul></li>
@@ -408,9 +406,7 @@ the sound (hat) and of the recording. The exponent 0.3 makes the powers grow as 
 <tr><td>Level loss</td>
 <td>\(\displaystyle \ell(t) = 10\log_{10}\sum_{f} A(f)\left|X(t,f)\right|^2\)<br><br>
 \(\displaystyle \mathcal{L}_{\text{lvl}} = \overline{\left|\hat{\ell}(t) - \ell(t)\right|}\)</td>
-<td>\(\ell(t)\) is the level of frame \(t\) in dB, the energy of its spectrum \(X(t,f)\) with the A-weighting \(A(f)\), of
-the sound (hat) and of the recording. Levels more than 60 dB under the loudest frame of the recording count as that
-floor.</td></tr>
+<td>\(\ell(t)\) is the A-weighted level of frame \(t\) in dB, of the sound (hat) and of the recording.</td></tr>
 </table>
 </details>
 </li>

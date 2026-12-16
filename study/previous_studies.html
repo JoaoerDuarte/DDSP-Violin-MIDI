@@ -147,8 +147,7 @@ order as a one-hot &beta;, training only the input layers of &beta;.</li>
 <li><b>Fidelity.</b> The spectral loss against the original audio over the 1,651 test samples, with DDSP-Violin as the
 reference.</li>
 <li><b>Brightness response.</b> The Spearman correlation &rho; between &alpha; and the spectral centroid, over eight values
-of &alpha; per sample. Here &alpha; has the sign of the code, the opposite of the AES paper, so a larger &alpha; is darker
-and &rho; = &minus;1 is ideal.</li>
+of &alpha; per sample. Here a larger &alpha; is darker, the opposite of the AES paper, so &rho; = &minus;1 is ideal.</li>
 <li><b>Bow-position response.</b> How much farther each targeted harmonic falls below its neighbours when its node order is
 set instead of <i>k</i> = 0, in dB. The mask alone gives the expected depth.</li>
 </ul>
@@ -274,8 +273,8 @@ envelope.</li>
 <ul class="steps">
 <li><b>Finger position.</b> Set by f&#8320;.</li>
 <li><b>Bow position x<sub>b</sub>.</b> 1/<i>k</i>, and one fixed position away from the nodes for <i>k</i> = 0.</li>
-<li><b>Bow force f<sub>b</sub> and bow speed v<sub>b</sub>.</b> Taken from a table of the loudness and the brightness measured on a grid of
-string, pitch, <i>k</i>, f<sub>b</sub> and v<sub>b</sub>, as the setting closest to the level and the brightness asked for.</li>
+<li><b>Bow force f<sub>b</sub> and bow speed v<sub>b</sub>.</b> The setting closest to the level and the brightness asked for, in a table
+measured over string, pitch, <i>k</i>, f<sub>b</sub> and v<sub>b</sub>.</li>
 </ul>
 <p>Each string is simulated separately and keeps ringing after the bow leaves it. The sum is filtered by a body response, and
 each note is checked with the gates of Paper 2.</p>
@@ -290,8 +289,8 @@ differ:</p>
 <ul class="steps">
 <li><b>Level.</b> One gain per set. No file is normalised on its own.</li>
 <li><b>&alpha;.</b> Measured with the body response in, since the response of the violin is unknown.</li>
-<li><b><i>k</i>.</b> The node order whose harmonic is at least 6 dB below its neighbours, while every harmonic that is not a
-multiple of <i>k</i> stays within 3 dB of its own. Otherwise <i>k</i> = 0.</li>
+<li><b><i>k</i>.</b> The node order whose harmonic is at least 6 dB below its neighbours while the harmonics that are not
+multiples of <i>k</i> stay within 3 dB of theirs. Otherwise <i>k</i> = 0.</li>
 </ul>
 <p>The three training sets are:</p>
 <div class="scroll"><table class="data">
@@ -315,8 +314,7 @@ labels.</li>
 with <i>k</i> to the decoder:</p>
 <ul class="steps">
 <li><b>Level matching.</b> The mean absolute difference between the A-weighted level of the sound and of the recording, in
-dB, with a weight of 0.9. Also with weights of 2 and 4 on the synthetic set, one run each, and with the string form on
-Paris.</li>
+dB, with weights of 0.9, 2 and 4.</li>
 <li><b>Level excess.</b> The same difference, only where the sound is louder, with a weight of 0.3.</li>
 <li><b>Noise cap.</b> The noise is multiplied by 0.3.</li>
 <li><b>Mel term.</b> The mean absolute difference of the log mel spectrograms, with a weight of 3.</li>
